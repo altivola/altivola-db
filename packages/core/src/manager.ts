@@ -3,6 +3,7 @@ import { openMongo } from './drivers/mongo.ts'
 import { openMySQL } from './drivers/mysql.ts'
 import { openPostgres } from './drivers/postgres.ts'
 import { openRedis } from './drivers/redis.ts'
+import { openS3 } from './drivers/s3.ts'
 import { openSQLite } from './drivers/sqlite.ts'
 import { openSQLServer } from './drivers/sqlserver.ts'
 import { dialURL } from './hostalias.ts'
@@ -26,6 +27,8 @@ export function openDriver(c: Pick<Conn, 'kind' | 'url' | 'readOnly'>): Promise<
       return openRedis(url, c.readOnly)
     case 'd1':
       return openD1(url, c.readOnly)
+    case 's3':
+      return openS3(url)
   }
   throw new Error(`unknown connection kind ${JSON.stringify(c.kind)}`)
 }

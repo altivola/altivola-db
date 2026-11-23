@@ -149,7 +149,7 @@ function EditorBar(props: {
       <Button
         size="xs"
         variant="ghost"
-        disabled={!conn || busy || conn.kind === 'redis'}
+        disabled={!conn || busy || conn.kind === 'redis' || conn.kind === 's3'}
         onClick={() => run('explain', analyze)}
       >
         Explain

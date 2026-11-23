@@ -100,6 +100,7 @@ const help = `Pick a connection on the left, then write a query.
 SQL:       select * from users limit 10;
 MongoDB:   db.users.find({ age: { $gt: 30 } }).sort({ name: 1 })
 Redis:     GET session:42
+Storage:   LIST photos/ or HEAD photos/banner.jpg
 
 Ctrl/Cmd+Enter runs the selection, or the block around the cursor (blocks are separated by a blank line).
 Ctrl/Cmd+Shift+Enter runs everything. Tab accepts a suggestion, Ctrl+Space shows suggestions.`
@@ -110,6 +111,7 @@ function language(kind: Conn['kind'] | undefined) {
     case 'mongo':
       return [javascript(), source]
     case 'redis':
+    case 's3':
       return [source]
     case 'mysql':
       return [sql({ dialect: MySQL }), source]

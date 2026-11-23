@@ -45,8 +45,9 @@ export function kindFromURL(url: string): Kind {
   if (u.startsWith('sqlserver://')) return 'sqlserver'
   if (u.startsWith('redis://') || u.startsWith('rediss://')) return 'redis'
   if (u.startsWith('d1://')) return 'd1'
+  if (u.startsWith('s3://')) return 's3'
   throw new Error(
-    'unsupported URL scheme, use postgres://, mysql://, mariadb://, sqlserver://, sqlite:, mongodb://, redis:// or d1://',
+    'unsupported URL scheme, use postgres://, mysql://, mariadb://, sqlserver://, sqlite:, mongodb://, redis://, d1://, or s3://',
   )
 }
 
@@ -96,7 +97,8 @@ export class Store {
     const name = input.name.trim()
     const url = input.url.trim()
     if (!name || !url) throw new Error('name and url are required')
-    const c: Conn = { id: input.id ?? '', name, url, kind: kindFromURL(url), readOnly: !!input.readOnly }
+    const kind = kindFromURL(url)
+    const c: Conn = { id: input.id ?? '', name, url, kind, readOnly: kind === 's3' || !!input.readOnly }
     const conns = this.conns()
     if (conns.some((o) => o.id !== c.id && o.name.toLowerCase() === name.toLowerCase())) {
       throw new Error(`a connection named ${JSON.stringify(name)} already exists`)

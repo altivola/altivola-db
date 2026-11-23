@@ -23,7 +23,8 @@ export function ConnDialog({ conn, onClose }: { conn?: Conn; onClose: () => void
   const [readOnly, setReadOnly] = useState(conn?.readOnly ?? false)
   const [status, setStatus] = useState<Status>({ text: '' })
   const [busy, setBusy] = useState(false)
-  const input = () => ({ ...(conn ? { id: conn.id } : {}), name, url, readOnly })
+  const storage = url.trim().toLowerCase().startsWith('s3://')
+  const input = () => ({ ...(conn ? { id: conn.id } : {}), name, url, readOnly: storage || readOnly })
 
   async function test() {
     setStatus({ text: 'Connecting…' })
@@ -97,13 +98,17 @@ export function ConnDialog({ conn, onClose }: { conn?: Conn; onClose: () => void
               autoComplete="off"
             />
             <p className="text-xs text-muted-foreground">
-              postgres://, mysql://, mariadb://, sqlserver://, sqlite:///path/to/file.db, mongodb://, redis:// or
-              d1://&lt;api token&gt;@&lt;account id&gt;/&lt;database id&gt; (Cloudflare D1). Saved in plain text in your
-              config folder (file mode 0600).
+              postgres://, mysql://, mariadb://, sqlserver://, sqlite:///path/to/file.db, mongodb://, redis://,
+              d1://&lt;api token&gt;@&lt;account id&gt;/&lt;database id&gt;, or s3://&lt;access key&gt;:&lt;secret
+              key&gt;@&lt;bucket&gt;?region=us-east-1. Saved in plain text in your config folder (file mode 0600).
             </p>
           </div>
           <Label className="flex items-center gap-2 font-normal">
-            <Checkbox checked={readOnly} onCheckedChange={(v) => setReadOnly(v === true)} />
+            <Checkbox
+              checked={storage || readOnly}
+              disabled={storage}
+              onCheckedChange={(v) => setReadOnly(v === true)}
+            />
             Read-only (refuse writes, also for MCP)
           </Label>
           {status.text && (

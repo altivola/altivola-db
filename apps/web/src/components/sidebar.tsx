@@ -24,6 +24,8 @@ const letters: Record<string, string> = {
   mysql: 'MY',
   sqlite: 'LI',
   d1: 'D1',
+  s3: 'S3',
+  objects: 'O',
   sqlserver: 'MS',
   redis: 'RD',
   string: 'K',
@@ -87,6 +89,9 @@ function queryObject(conn: Conn, obj: TreeNode) {
       q = (redisRead[obj.kind] ?? ((k: string) => `TYPE ${k}`))(key)
       break
     }
+    case 's3':
+      q = 'LIST'
+      break
     case 'sqlserver':
       q = `select top 100 * from ${obj.object};`
       break

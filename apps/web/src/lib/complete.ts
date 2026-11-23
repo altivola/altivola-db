@@ -478,5 +478,10 @@ function currentConn(): Conn | undefined {
 export function completionSource(kind: Conn['kind']): CompletionSource {
   if (kind === 'mongo') return mongoSource
   if (kind === 'redis') return redisSource
+  if (kind === 's3')
+    return (ctx) => {
+      const prefix = ctx.matchBefore(/^\s*[a-z]*/i)
+      return prefix ? { from: prefix.from, options: [{ label: 'LIST' }, { label: 'HEAD' }] } : null
+    }
   return sqlSource
 }
