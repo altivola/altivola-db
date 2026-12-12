@@ -3,6 +3,7 @@
   "extends": ["config:recommended"],
   "timezone": "Asia/Jakarta",
   "schedule": ["before 6am on monday"],
+  "prHourlyLimit": 0,
   "packageRules": [
     {
       "description": "Auto merge minor and patch updates of stable packages when CI is green",
