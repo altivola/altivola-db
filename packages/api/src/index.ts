@@ -3,12 +3,15 @@ import {
   checkCopy,
   checkDump,
   copyDatabase,
+  createSampleDatabase,
   dumpFileName,
   errorMessage,
   isLocalTarget,
   kindFromURL,
   openDriver,
   type Result,
+  sampleQuery,
+  sqliteURL,
 } from '@app/core'
 import { ORPCError } from '@orpc/server'
 import { z } from 'zod'
@@ -31,6 +34,25 @@ const connections = {
     .handler(({ context, input }) => {
       try {
         return context.store.save(input)
+      } catch (e) {
+        throw apiError(e)
+      }
+    }),
+
+  sample: pub
+    .route({
+      method: 'POST',
+      path: '/connections/sample',
+      summary: 'Add the sample library, a small SQLite database to try the app on, with a query to start from',
+      tags: ['connections'],
+    })
+    .output(z.object({ connection: s.conn, query: z.string() }))
+    .handler(({ context }) => {
+      try {
+        const url = sqliteURL(createSampleDatabase(context.store.dir))
+        const connection =
+          context.store.conns().find((c) => c.url === url) ?? context.store.save({ name: 'Sample library', url })
+        return { connection, query: sampleQuery }
       } catch (e) {
         throw apiError(e)
       }

@@ -4,13 +4,8 @@
   "timezone": "Asia/Jakarta",
   "schedule": ["before 6am on monday"],
   "prHourlyLimit": 0,
+  "automerge": false,
   "packageRules": [
-    {
-      "description": "Auto merge minor and patch updates of stable packages when CI is green",
-      "matchUpdateTypes": ["minor", "patch"],
-      "matchCurrentVersion": "!/^v?0\\./",
-      "automerge": true
-    },
     {
       "matchPackageNames": ["/^@orpc//"],
       "groupName": "orpc"

@@ -76,6 +76,26 @@ describe('web server', () => {
     expect((await call('/api/connections/nope/tree')).status).toBe(404)
   })
 
+  it('adds the sample library once and it can be browsed', async () => {
+    const { call, store } = setup()
+    const add = () => call('/api/connections/sample', { method: 'POST' })
+    const first = (await (await add()).json()) as { connection: { id: string; url: string }; query: string }
+    expect(first.connection).toMatchObject({ name: 'Sample library', kind: 'sqlite' })
+    expect(first.connection.url).toContain(store.dir)
+    expect(first.query).toMatch(/^select [\s\S]*\bfrom books\b/)
+
+    // A second click returns the same connection instead of a duplicate.
+    const second = (await (await add()).json()) as { connection: { id: string } }
+    expect(second.connection.id).toBe(first.connection.id)
+    expect(store.conns()).toHaveLength(1)
+
+    const tree = await call(`/api/connections/${first.connection.id}/tree`)
+    expect(tree.status).toBe(200)
+    expect(JSON.stringify(await tree.json())).toContain('books')
+    // The token check covers the new route like every other.
+    expect((await call('/api/connections/sample', { method: 'POST', token: null })).status).toBe(401)
+  })
+
   it('refuses a dump of a kind that cannot be dumped', async () => {
     const { call, store } = setup()
     const c = store.save({ name: 'r', url: 'redis://localhost:1' })

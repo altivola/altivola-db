@@ -193,6 +193,73 @@
         }
       }
     },
+    "/connections/sample": {
+      "post": {
+        "operationId": "connections.sample",
+        "summary": "Add the sample library, a small SQLite database to try the app on, with a query to start from",
+        "tags": [
+          "connections"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "connection": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "kind": {
+                          "enum": [
+                            "postgres",
+                            "mongo",
+                            "mysql",
+                            "sqlite",
+                            "sqlserver",
+                            "redis",
+                            "d1",
+                            "s3"
+                          ],
+                          "type": "string"
+                        },
+                        "url": {
+                          "type": "string"
+                        },
+                        "readOnly": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "kind",
+                        "url",
+                        "readOnly"
+                      ]
+                    },
+                    "query": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "connection",
+                    "query"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/connections/test": {
       "post": {
         "operationId": "connections.test",
