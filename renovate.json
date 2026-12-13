@@ -24,6 +24,11 @@
       "description": "Keep the testcontainers modules together",
       "matchPackageNames": ["/^@testcontainers//", "testcontainers"],
       "groupName": "testcontainers"
+    },
+    {
+      "description": "Keep @types/node on Node 24, the version this project runs on, not the newest",
+      "matchPackageNames": ["@types/node"],
+      "allowedVersions": "<25"
     }
   ]
 }
