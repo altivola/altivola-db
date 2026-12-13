@@ -3,6 +3,8 @@
 A light database client that runs on your own computer. One app for **PostgreSQL**, **MySQL/MariaDB**, **SQLite**,
 **SQL Server**, **MongoDB**, **Redis** and **Cloudflare D1**, and **S3-compatible object storage**, plus an MCP server so AI agents can query your databases.
 
+![altivola-db with a query and its results on the sample library](docs/screenshot.png)
+
 ## Download
 
 |                           |                                                                                                                                             |
@@ -16,6 +18,8 @@ The apps are not signed yet, so the first open needs one extra step:
 - **Windows:** if SmartScreen warns, click **More info**, then **Run anyway**.
 
 After that the app updates itself.
+
+The first time you open it, **Try a sample database** adds a small SQLite library (authors, books, members and loans) with a query already running, so you can look around before connecting anything real.
 
 ## Or run it with Docker
 
