@@ -25,6 +25,7 @@ import { HistoryDialog } from './history-dialog'
 import { Results } from './results'
 import { KindIcon, StatusDot } from './sidebar'
 import { TransferDialog } from './transfer-dialog'
+import { Welcome } from './welcome'
 
 const limits = [100, 500, 1000, 5000, 20000]
 
@@ -36,11 +37,14 @@ function run(mode: 'block' | 'all' | 'explain', analyze = false) {
   void runQuery(tab, text, { explain: mode === 'explain', analyze })
 }
 
-export function Workspace() {
+export function Workspace({ onAdd }: { onAdd: () => void }) {
   const tab = useApp((s) => s.tabs.find((t) => t.id === s.active))
   const conn = useApp((s) => activeConn(s))
   const dialog = useApp((s) => s.dialog)
+  const firstRun = useApp((s) => s.loaded && !s.loadError && s.conns.length === 0)
   const [analyze, setAnalyze] = useState(false)
+
+  if (firstRun) return <Welcome onAdd={onAdd} />
 
   return (
     <div className="flex h-full min-w-0 flex-col">

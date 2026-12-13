@@ -73,7 +73,7 @@ function App() {
           </ResizablePanel>
           <ResizableHandle />
           <ResizablePanel minSize="40%">
-            <Workspace />
+            <Workspace onAdd={newConnection} />
           </ResizablePanel>
         </ResizablePanelGroup>
       </div>

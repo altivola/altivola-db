@@ -42,6 +42,11 @@ export function sqlitePath(raw: string): { path: string; query: string } {
   return { path: s, query }
 }
 
+/** The connection URL for a database file, the inverse of sqlitePath. Only % and ? need escaping. */
+export function sqliteURL(path: string): string {
+  return `sqlite:${path.replace(/%/g, '%25').replace(/\?/g, '%3F')}`
+}
+
 const statErrors: Record<string, string> = {
   ENOENT: 'no such file or directory',
   EACCES: 'permission denied',
