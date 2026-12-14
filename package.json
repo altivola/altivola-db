@@ -1,5 +1,5 @@
 {
-  "name": "altivola-db",
+  "name": "pichy-db",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@12.21.0",

@@ -32,9 +32,9 @@ export function Welcome({ onAdd }: { onAdd: () => void }) {
           aria-hidden
           className="mx-auto grid size-11 place-items-center rounded-xl bg-highlight text-2xl font-semibold text-highlight-foreground"
         >
-          a
+          p
         </span>
-        <h1 className="mt-5 text-xl font-semibold">Welcome to altivola-db</h1>
+        <h1 className="mt-5 text-xl font-semibold">Welcome to Pichy DB</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Look at your databases, run queries and let an AI agent help, all from this computer. Your connections stay
           here.

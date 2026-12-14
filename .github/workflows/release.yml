@@ -1,6 +1,6 @@
 name: Release
 
-# Push a tag like v0.1.0 to publish ghcr.io/altivola/altivola-db and the desktop apps
+# Push a tag like v0.1.0 to publish ghcr.io/pinguincharming/pichy-db and the desktop apps
 # (macOS and Windows). Run it by hand to build the desktop apps as workflow artifacts
 # without releasing anything.
 on:
@@ -47,7 +47,7 @@ jobs:
 
   # The desktop apps, added to the release the image job created. They are not
   # signed by Apple or Microsoft; the updater files are signed with the key in
-  # altivola/secrets (altivola-db/release.env) so installed apps can update.
+  # pinguincharming/secrets (altivola-db/release.env) so installed apps can update.
   # One at a time, so each run adds its platform to latest.json in turn.
   desktop:
     needs: image
@@ -71,7 +71,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/checkout@v5
         with:
-          repository: altivola/secrets
+          repository: pinguincharming/secrets
           token: ${{ secrets.SECRETS_REPO_TOKEN }}
           path: .secrets
       - name: Load the updater key

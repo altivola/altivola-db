@@ -1,4 +1,4 @@
-// The desktop app starts the altivola-db server (Node, bundled as a sidecar)
+// The desktop app starts the Pichy DB server (Node, bundled as a sidecar)
 // on localhost and shows its web UI in the window. Running on the machine
 // itself means databases behind a VPN are reachable without Docker.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
@@ -24,7 +24,7 @@ async fn check_for_update(app: AppHandle) {
     let Ok(updater) = app.updater() else { return };
     let Ok(Some(update)) = updater.check().await else { return };
     let text = format!(
-        "altivola-db {} is out (you have {}). Install it and restart now?",
+        "Pichy DB {} is out (you have {}). Install it and restart now?",
         update.version, update.current_version
     );
     let handle = app.clone();
@@ -78,7 +78,7 @@ fn tool_path() -> String {
     std::env::var("PATH").unwrap_or_default()
 }
 
-/// The server prints "altivola-db <version> running at http://127.0.0.1:<port> (...)".
+/// The server prints "Pichy DB <version> running at http://127.0.0.1:<port> (...)".
 fn server_url(line: &str) -> Option<Url> {
     let start = line.find("http://")?;
     let url = line[start..].split_whitespace().next()?;
@@ -88,7 +88,7 @@ fn server_url(line: &str) -> Option<Url> {
 fn show_error(app: &tauri::AppHandle, text: &str) {
     if let Some(window) = app.get_webview_window("main") {
         let js = format!(
-            "document.getElementById('status').innerHTML = '<b>altivola-db could not start</b><pre></pre>';\
+            "document.getElementById('status').innerHTML = '<b>Pichy DB could not start</b><pre></pre>';\
              document.querySelector('pre').textContent = {};",
             js_string(text)
         );

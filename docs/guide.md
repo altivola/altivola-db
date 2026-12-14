@@ -1,6 +1,6 @@
-# altivola-db guide
+# Pichy DB guide
 
-Everything about altivola-db in one page. For the short version, see the [README](../README.md).
+Everything about Pichy DB (formerly altivola-db) in one page. For the short version, see the [README](../README.md).
 
 ## Features
 
@@ -29,7 +29,7 @@ Everything about altivola-db in one page. For the short version, see the [README
 docker run -d --name altivola-db --restart unless-stopped \
   -p 127.0.0.1:7789:7789 -v altivola-db-data:/data \
   --add-host host.docker.internal:host-gateway \
-  ghcr.io/altivola/altivola-db:latest
+  ghcr.io/pinguincharming/pichy-db:latest
 ```
 
 or, from a clone of this repo, `docker compose up -d`. Then open http://localhost:7789.
@@ -52,11 +52,11 @@ VPN included. It listens on `127.0.0.1:7791` and keeps its data in `~/Library/Ap
 one.
 
 - **macOS (Apple Silicon):** download
-  [altivola-db-macos-arm64.dmg](https://github.com/altivola/altivola-db/releases/latest/download/altivola-db-macos-arm64.dmg)
+  [altivola-db-macos-arm64.dmg](https://github.com/pinguincharming/pichy-db/releases/latest/download/altivola-db-macos-arm64.dmg)
   and drag the app to Applications. It is not signed by Apple, so macOS blocks the first open: run
   `xattr -dr com.apple.quarantine /Applications/altivola-db.app`, or right-click the app and pick Open.
 - **Windows (x64):** download
-  [altivola-db-windows-x64-setup.exe](https://github.com/altivola/altivola-db/releases/latest/download/altivola-db-windows-x64-setup.exe)
+  [altivola-db-windows-x64-setup.exe](https://github.com/pinguincharming/pichy-db/releases/latest/download/altivola-db-windows-x64-setup.exe)
   and run it. It is not signed either, so SmartScreen may warn: click **More info**, then **Run anyway**.
 
 Dump, import and copy use `pg_dump`, `pg_restore` and `psql` from your machine. On macOS: `brew install libpq` (the
@@ -142,7 +142,7 @@ drops them. After a submit, only the statement behind the result runs again.
 
 ### MongoDB syntax
 
-altivola-db understands the common mongosh forms. It parses them, it does not run JavaScript, so variables and loops
+Pichy DB understands the common mongosh forms. It parses them, it does not run JavaScript, so variables and loops
 are not supported.
 
 ```js
@@ -211,7 +211,7 @@ altivola-db conn add local-pg postgres://postgres:secret@localhost:5432/app
 altivola-db conn add --read-only prod-replica postgres://readonly@replica:5432/app
 altivola-db conn rename local-pg work/dev/app
 altivola-db conn list
-altivola-db conn import connections.json      # a slimdb or altivola-db file
+altivola-db conn import connections.json      # a slimdb or Pichy DB file
 altivola-db dump dev/app                      # writes dev-app-<date>.dump here
 altivola-db import dev-app-20261115-1304.dump local/app
 altivola-db copy dev/app local/app            # everything

@@ -47,9 +47,9 @@ function App() {
             aria-hidden
             className="grid size-6 place-items-center rounded-md bg-highlight text-sm font-semibold text-highlight-foreground"
           >
-            a
+            p
           </span>
-          <span className="text-sm font-semibold">altivola-db</span>
+          <span className="text-sm font-semibold">Pichy DB</span>
         </div>
         <button
           type="button"

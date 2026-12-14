@@ -289,7 +289,7 @@ describe('mongo transfer', () => {
       const bad = join(dir, 'bad.gz')
       await writeFile(bad, 'plain text')
       await expect(restoreMongo(url('dumpdst'), { mode: 'all' }, bad, () => {})).rejects.toThrow(
-        'not an altivola-db MongoDB dump',
+        'not a Pichy DB MongoDB dump',
       )
     } finally {
       await rm(dir, { recursive: true, force: true })

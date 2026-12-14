@@ -10,7 +10,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "altivola-db",
+        "title": "Pichy DB",
         "width": 1440,
         "height": 900,
         "minWidth": 900,
@@ -33,7 +33,7 @@
   "plugins": {
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDc4RDJCQUEyNEM0REI1QkQKUldTOXRVMU1vcnJTZUM4c0ltcjNlTVJFVHZ3L0lpejRtaXJ4NmRrZEs4SHhmdHFZbnN5NXduR3QK",
-      "endpoints": ["https://github.com/altivola/altivola-db/releases/latest/download/latest.json"]
+      "endpoints": ["https://github.com/pinguincharming/pichy-db/releases/latest/download/latest.json"]
     }
   }
 }

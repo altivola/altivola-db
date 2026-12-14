@@ -107,7 +107,7 @@ export function TransferDialog({ src, onClose }: { src: Conn; onClose: () => voi
   } else if (action === 'dump') {
     effect =
       src.kind === 'mongo'
-        ? 'A .mongo.gz file altivola-db can import again.'
+        ? 'A .mongo.gz file Pichy DB can import again.'
         : 'A pg_dump custom-format .dump file; pg_restore reads it too.'
   }
   const blocked =

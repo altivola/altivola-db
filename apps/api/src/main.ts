@@ -1,4 +1,4 @@
-// altivola-db: a slim local database client for PostgreSQL, MySQL, SQLite, Cloudflare D1,
+// Pichy DB: a slim local database client for PostgreSQL, MySQL, SQLite, Cloudflare D1,
 // SQL Server, MongoDB and Redis, with a browser UI and an MCP server.
 
 import { spawn } from 'node:child_process'
@@ -31,7 +31,7 @@ const defaultAddr = '127.0.0.1:7789'
 
 const usage = (
   dir: string,
-) => `altivola-db: a slim database client for PostgreSQL, MySQL, SQLite, SQL Server, MongoDB, Redis and Cloudflare D1
+) => `Pichy DB (the altivola-db command): a slim database client for PostgreSQL, MySQL, SQLite, SQL Server, MongoDB, Redis and Cloudflare D1
 
 Usage:
   altivola-db [serve] [--addr ${defaultAddr}] [--no-browser]   start the web UI
@@ -40,7 +40,7 @@ Usage:
   altivola-db conn add [--read-only] <name> <url>          save a connection
   altivola-db conn rename <name> <new-name>                rename a connection
   altivola-db conn rm <name>                               delete a connection
-  altivola-db conn import <connections.json>               add the connections of a slimdb (or altivola-db) file
+  altivola-db conn import <connections.json>               add the connections of a slimdb (or Pichy DB) file
   altivola-db copy [--mode all|schema|data] [--schema a,b] [--yes] <source> <target>
                                                            copy a database into another connection
   altivola-db dump [--mode all|schema|data] [--schema a,b] <conn> [file]
@@ -254,7 +254,7 @@ async function serveCmd(args: string[]) {
   const loopback = host === 'localhost' || host === '::1' || (isIP(host) === 4 && host.startsWith('127.'))
   if (!loopback && process.env.ALTIVOLA_DB_LISTEN_ANY !== '1') {
     throw new Error(
-      `refusing to listen on ${values.addr}: altivola-db runs queries for whoever can reach it, keep it on localhost`,
+      `refusing to listen on ${values.addr}: Pichy DB runs queries for whoever can reach it, keep it on localhost`,
     )
   }
 
@@ -273,14 +273,14 @@ async function serveCmd(args: string[]) {
     server = await listen(port)
   } catch (e) {
     if ((e as { code?: string }).code !== 'EADDRINUSE') throw e
-    server = await listen(0) // the port is taken (maybe by another altivola-db): pick a free one
+    server = await listen(0) // the port is taken (maybe by another Pichy DB): pick a free one
   }
   const address = server.address()
   const actual = typeof address === 'object' && address ? address.port : port
   const shown =
     host === '0.0.0.0' || host === '::' || host === '' ? 'localhost' : host.includes(':') ? `[${host}]` : host
   const url = `http://${shown}:${actual}`
-  console.info(`altivola-db ${version} running at ${url} (Ctrl+C to stop)`)
+  console.info(`Pichy DB ${version} running at ${url} (Ctrl+C to stop)`)
   if (!values['no-browser']) openBrowser(url)
 
   const stop = async () => {

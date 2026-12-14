@@ -1,6 +1,6 @@
 // Copying, dumping and importing MongoDB databases with the driver.
 //
-// A dump is altivola-db's own format: a gzipped stream of BSON documents, a
+// A dump is Pichy DB's own format: a gzipped stream of BSON documents, a
 // header first, then per collection a record with its indexes followed by
 // one record per document. slimdb wrote the same format, so its dumps import too.
 
@@ -311,7 +311,7 @@ export async function restoreMongo(
   signal?: AbortSignal,
 ): Promise<CopyReport> {
   const report: CopyReport = { warnings: [] }
-  const notDump = 'not an altivola-db MongoDB dump (expected a .mongo.gz file made by altivola-db or slimdb)'
+  const notDump = 'not a Pichy DB MongoDB dump (expected a .mongo.gz file made by Pichy DB or slimdb)'
 
   const head = Buffer.alloc(2)
   const fh = await open(path)

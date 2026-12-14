@@ -16,7 +16,7 @@ import { Hono, type Context as HonoContext } from 'hono'
 import { secureHeaders } from 'hono/secure-headers'
 
 export const tokenHeader = 'X-Altivola-Db-Token'
-export const openapiInfo = { title: 'altivola-db API', version: '0.1.0' }
+export const openapiInfo = { title: 'Pichy DB API', version: '0.1.0' }
 
 export type Deps = Context & {
   /**
@@ -92,7 +92,7 @@ export function createApp(deps: Deps) {
 
   app.use(async (c, next) => {
     if (!isLoopbackHost(c.req.header('host') ?? '')) {
-      return c.text('altivola-db only answers on localhost', 403)
+      return c.text('Pichy DB only answers on localhost', 403)
     }
     const path = c.req.path
     // The API docs page and its spec hold no data, so they open without the token.

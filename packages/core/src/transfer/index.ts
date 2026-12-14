@@ -88,7 +88,7 @@ export async function restoreDatabase(
   }
   if (c.kind === 'mongo') {
     if (head[0] !== 0x1f || head[1] !== 0x8b) {
-      throw new Error('not a MongoDB dump (expected a .mongo.gz file made by altivola-db or slimdb)')
+      throw new Error('not a MongoDB dump (expected a .mongo.gz file made by Pichy DB or slimdb)')
     }
     return restoreMongo(dialURL(c.url), opt, path, log, signal)
   }

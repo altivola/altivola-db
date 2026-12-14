@@ -1,7 +1,7 @@
 [package]
 name = "altivola-db"
 version = "0.2.1"
-description = "altivola-db desktop app"
+description = "Pichy DB desktop app"
 edition = "2021"
 
 [build-dependencies]

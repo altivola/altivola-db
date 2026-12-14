@@ -1,16 +1,18 @@
-# altivola-db
+# Pichy DB
+
+Pichy DB (formerly altivola-db) by Pinguin Charming. The command, the Docker names and the download files still use `altivola-db`.
 
 A light database client that runs on your own computer. One app for **PostgreSQL**, **MySQL/MariaDB**, **SQLite**,
 **SQL Server**, **MongoDB**, **Redis** and **Cloudflare D1**, and **S3-compatible object storage**, plus an MCP server so AI agents can query your databases.
 
-![altivola-db with a query and its results on the sample library](docs/screenshot.png)
+![Pichy DB with a query and its results on the sample library](docs/screenshot.png)
 
 ## Download
 
-|                           |                                                                                                                                             |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| **macOS** (Apple Silicon) | [**altivola-db-macos-arm64.dmg**](https://github.com/altivola/altivola-db/releases/latest/download/altivola-db-macos-arm64.dmg)             |
-| **Windows** (x64)         | [**altivola-db-windows-x64-setup.exe**](https://github.com/altivola/altivola-db/releases/latest/download/altivola-db-windows-x64-setup.exe) |
+|                           |                                                                                                                                                 |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| **macOS** (Apple Silicon) | [**altivola-db-macos-arm64.dmg**](https://github.com/pinguincharming/pichy-db/releases/latest/download/altivola-db-macos-arm64.dmg)             |
+| **Windows** (x64)         | [**altivola-db-windows-x64-setup.exe**](https://github.com/pinguincharming/pichy-db/releases/latest/download/altivola-db-windows-x64-setup.exe) |
 
 The apps are not signed yet, so the first open needs one extra step:
 
@@ -25,7 +27,7 @@ The first time you open it, **Try a sample database** adds a small SQLite librar
 
 ```sh
 docker run -d --name altivola-db -p 127.0.0.1:7789:7789 -v altivola-db-data:/data \
-  --add-host host.docker.internal:host-gateway ghcr.io/altivola/altivola-db:latest
+  --add-host host.docker.internal:host-gateway ghcr.io/pinguincharming/pichy-db:latest
 ```
 
 Then open http://localhost:7789.
