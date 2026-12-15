@@ -33,7 +33,7 @@ one.
 - **macOS (Apple Silicon):** download
   [altivola-db-macos-arm64.dmg](https://github.com/pinguincharming/pichy-db/releases/latest/download/altivola-db-macos-arm64.dmg)
   and drag the app to Applications. It is not signed by Apple, so macOS blocks the first open: run
-  `xattr -dr com.apple.quarantine /Applications/altivola-db.app`, or right-click the app and pick Open.
+  `xattr -dr com.apple.quarantine "/Applications/Pichy DB.app"`, or right-click the app and pick Open.
 - **Windows (x64):** download
   [altivola-db-windows-x64-setup.exe](https://github.com/pinguincharming/pichy-db/releases/latest/download/altivola-db-windows-x64-setup.exe)
   and run it. It is not signed either, so SmartScreen may warn: click **More info**, then **Run anyway**.
@@ -42,8 +42,9 @@ Dump, import and copy use `pg_dump`, `pg_restore` and `psql` from your machine. 
 app also looks in Homebrew's libpq folder). On Windows: install PostgreSQL's command line tools and add their `bin`
 folder to `PATH`.
 
-MCP for the macOS app: `claude mcp add altivola-db -- /Applications/altivola-db.app/Contents/MacOS/node
-/Applications/altivola-db.app/Contents/Resources/server/altivola-db.js mcp`. On Windows, point at `node.exe` and
+MCP for the macOS app: `claude mcp add altivola-db -- "/Applications/Pichy DB.app/Contents/MacOS/node"
+"/Applications/Pichy DB.app/Contents/Resources/server/altivola-db.js" mcp`. Before v0.4.1 the app was
+`/Applications/altivola-db.app`, and an app updated in place keeps that path. On Windows, point at `node.exe` and
 `server\altivola-db.js` in the folder the app was installed to. See [Use it with AI agents](#use-it-with-ai-agents-mcp)
 for other clients.
 
@@ -204,7 +205,7 @@ The desktop app does not put `altivola-db` on your `PATH`. Run it with the app's
 connections as the app:
 
 ```sh
-alias altivola-db='/Applications/altivola-db.app/Contents/MacOS/node /Applications/altivola-db.app/Contents/Resources/server/altivola-db.js'
+alias altivola-db='"/Applications/Pichy DB.app/Contents/MacOS/node" "/Applications/Pichy DB.app/Contents/Resources/server/altivola-db.js"'
 ```
 
 On Windows, use `node.exe` and `server\altivola-db.js` in the folder the app was installed to. From a clone of this
@@ -227,8 +228,8 @@ use `node.exe` and `server\altivola-db.js` in the folder the app was installed t
 **Claude Code:**
 
 ```sh
-claude mcp add altivola-db -- /Applications/altivola-db.app/Contents/MacOS/node \
-  /Applications/altivola-db.app/Contents/Resources/server/altivola-db.js mcp
+claude mcp add altivola-db -- "/Applications/Pichy DB.app/Contents/MacOS/node" \
+  "/Applications/Pichy DB.app/Contents/Resources/server/altivola-db.js" mcp
 ```
 
 **Claude Desktop, Cursor and other clients** (JSON config):
@@ -237,8 +238,8 @@ claude mcp add altivola-db -- /Applications/altivola-db.app/Contents/MacOS/node 
 {
   "mcpServers": {
     "altivola-db": {
-      "command": "/Applications/altivola-db.app/Contents/MacOS/node",
-      "args": ["/Applications/altivola-db.app/Contents/Resources/server/altivola-db.js", "mcp"]
+      "command": "/Applications/Pichy DB.app/Contents/MacOS/node",
+      "args": ["/Applications/Pichy DB.app/Contents/Resources/server/altivola-db.js", "mcp"]
     }
   }
 }

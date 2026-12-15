@@ -1,6 +1,6 @@
 # Pichy DB
 
-Pichy DB (formerly altivola-db) by Pinguin Charming. The command, the app name and the download files still use `altivola-db`.
+Pichy DB (formerly altivola-db) by Pinguin Charming. Since v0.4.1 the macOS app is called **Pichy DB**; the command, the Windows app and the download files still use `altivola-db`.
 
 A light database client that runs on your own computer. One app for **PostgreSQL**, **MySQL/MariaDB**, **SQLite**,
 **SQL Server**, **MongoDB**, **Redis** and **Cloudflare D1**, and **S3-compatible object storage**, plus an MCP server so AI agents can query your databases.
@@ -28,9 +28,11 @@ The first time you open it, **Try a sample database** adds a small SQLite librar
 With the macOS app installed:
 
 ```sh
-claude mcp add altivola-db -- /Applications/altivola-db.app/Contents/MacOS/node \
-  /Applications/altivola-db.app/Contents/Resources/server/altivola-db.js mcp
+claude mcp add altivola-db -- "/Applications/Pichy DB.app/Contents/MacOS/node" \
+  "/Applications/Pichy DB.app/Contents/Resources/server/altivola-db.js" mcp
 ```
+
+An app installed before v0.4.1 and updated in place keeps the path `/Applications/altivola-db.app`.
 
 For Windows and other clients, see the [guide](docs/guide.md#use-it-with-ai-agents-mcp).
 

@@ -1,6 +1,7 @@
 /*
  * Pinguin Charming brand tokens (15 Dec 2026), from the Pichy penguin:
- * paper #fff8ec, ink navy #1d2440 and ice #bfe3f2, night #141a2e for dark mode. No yellow.
+ * paper #fff8ec, ink navy #1d2440 and ice #bfe3f2. No yellow. Dark mode stays near black (the user
+ * prefers it for a dense tool over the night navy used on the website), with ice accents.
  * Ice is a fill behind ink text, never text on paper or white.
  * Names follow shadcn/ui so its components pick these up directly.
  * `card` is the panel color: the editor and the grid sit on it.
@@ -34,25 +35,25 @@
 }
 
 .dark {
-  --background: #141a2e;
-  --foreground: #f1ead9;
-  --card: #1a2138;
-  --card-foreground: #f1ead9;
-  --popover: #1c2440;
-  --popover-foreground: #f1ead9;
+  --background: #0a0a0a;
+  --foreground: #ededed;
+  --card: #111111;
+  --card-foreground: #ededed;
+  --popover: #141414;
+  --popover-foreground: #ededed;
 
   --primary: #bfe3f2;
   --primary-foreground: #1d2440;
-  --secondary: #222a48;
-  --secondary-foreground: #f1ead9;
-  --muted: #222a48;
-  --muted-foreground: #9aa3bf;
-  --accent: #2a3354;
-  --accent-foreground: #fff4e0;
-  --destructive: #f2555a;
+  --secondary: #1a1a1a;
+  --secondary-foreground: #ededed;
+  --muted: #1a1a1a;
+  --muted-foreground: #8f8f8f;
+  --accent: #222222;
+  --accent-foreground: #ffffff;
+  --destructive: #f97066;
 
-  --border: #2a3354;
-  --input: #343e63;
+  --border: #222222;
+  --input: #2a2a2a;
   --ring: #bfe3f2;
 
   --highlight: #bfe3f2;
