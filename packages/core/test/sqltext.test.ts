@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildEdit, dialects, editInfoFor, editSummary, singleTableSelect } from '../src/edit.ts'
-import { isLocalTarget, rewriteLocalhost } from '../src/hostalias.ts'
+import { isLocalTarget } from '../src/localtarget.ts'
 import { firstKeyword, splitQualified, splitSQL, splitTSQL } from '../src/sqlsplit.ts'
 
 describe('splitSQL', () => {
@@ -52,22 +52,6 @@ it('splitQualified', () => {
   expect(splitQualified('[dbo].[Or]]ders]')).toEqual(['dbo', 'Or]ders'])
   expect(splitQualified('main."my table"')).toEqual(['main', 'my table'])
   expect(() => splitQualified('a.')).toThrow()
-})
-
-it('rewriteLocalhost', () => {
-  const alias = 'host.docker.internal'
-  const cases: Record<string, string> = {
-    'postgres://u:p@localhost:5432/app': 'postgres://u:p@host.docker.internal:5432/app',
-    'postgres://u:p@127.0.0.1/app?sslmode=disable': 'postgres://u:p@host.docker.internal/app?sslmode=disable',
-    'postgresql://LOCALHOST': 'postgresql://host.docker.internal',
-    'postgres://u:p%40ss@db.internal:5432/localhost': 'postgres://u:p%40ss@db.internal:5432/localhost',
-    'mongodb://localhost:27017,[::1]:27018,other:27019':
-      'mongodb://host.docker.internal:27017,host.docker.internal:27018,other:27019',
-    'mongodb://user:localhost@remote/db': 'mongodb://user:localhost@remote/db',
-    'postgres:///app?host=/tmp': 'postgres:///app?host=/tmp',
-  }
-  for (const [input, want] of Object.entries(cases)) expect(rewriteLocalhost(input, alias)).toBe(want)
-  expect(rewriteLocalhost('postgres://localhost/app', '')).toBe('postgres://localhost/app')
 })
 
 it('isLocalTarget', () => {

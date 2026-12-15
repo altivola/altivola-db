@@ -239,7 +239,7 @@ function splitAddr(addr: string): { host: string; port: number } {
 }
 
 function webDir(): string | undefined {
-  const dir = process.env.ALTIVOLA_DB_WEB_DIR ?? fileURLToPath(new URL('./web', import.meta.url))
+  const dir = fileURLToPath(new URL('./web', import.meta.url))
   return existsSync(dir) ? dir : undefined
 }
 
@@ -249,10 +249,8 @@ async function serveCmd(args: string[]) {
     options: { addr: { type: 'string', default: defaultAddr }, 'no-browser': { type: 'boolean', default: false } },
   })
   const { host, port } = splitAddr(String(values.addr))
-  // Inside a container the server must listen on all interfaces; the Docker
-  // image opts in, and the port should be published on 127.0.0.1.
   const loopback = host === 'localhost' || host === '::1' || (isIP(host) === 4 && host.startsWith('127.'))
-  if (!loopback && process.env.ALTIVOLA_DB_LISTEN_ANY !== '1') {
+  if (!loopback) {
     throw new Error(
       `refusing to listen on ${values.addr}: Pichy DB runs queries for whoever can reach it, keep it on localhost`,
     )

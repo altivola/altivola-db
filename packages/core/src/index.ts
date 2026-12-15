@@ -1,6 +1,6 @@
 export { sqliteURL } from './drivers/sqlite.ts'
 export * from './edit.ts'
-export { dialURL, isLocalTarget, rewriteLocalhost } from './hostalias.ts'
+export { isLocalTarget } from './localtarget.ts'
 export { Manager, openDriver } from './manager.ts'
 export { createSampleDatabase, sampleQuery } from './sample.ts'
 export { firstKeyword, splitQualified, splitSQL, splitTSQL } from './sqlsplit.ts'

@@ -1,5 +1,5 @@
 // Bundles the server and CLI into one file, and puts the built web app next to
-// it, so the Docker image needs no node_modules.
+// it, so the desktop app can run it with plain Node and no node_modules.
 
 import { existsSync } from 'node:fs'
 import { cp, rm } from 'node:fs/promises'

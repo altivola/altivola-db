@@ -1,6 +1,6 @@
 # Pichy DB
 
-Pichy DB (formerly altivola-db) by Pinguin Charming. The command, the Docker names and the download files still use `altivola-db`.
+Pichy DB (formerly altivola-db) by Pinguin Charming. The command, the app name and the download files still use `altivola-db`.
 
 A light database client that runs on your own computer. One app for **PostgreSQL**, **MySQL/MariaDB**, **SQLite**,
 **SQL Server**, **MongoDB**, **Redis** and **Cloudflare D1**, and **S3-compatible object storage**, plus an MCP server so AI agents can query your databases.
@@ -23,20 +23,16 @@ After that the app updates itself.
 
 The first time you open it, **Try a sample database** adds a small SQLite library (authors, books, members and loans) with a query already running, so you can look around before connecting anything real.
 
-## Or run it with Docker
-
-```sh
-docker run -d --name altivola-db -p 127.0.0.1:7789:7789 -v altivola-db-data:/data \
-  --add-host host.docker.internal:host-gateway ghcr.io/pinguincharming/pichy-db:latest
-```
-
-Then open http://localhost:7789.
-
 ## Use it with AI agents
 
+With the macOS app installed:
+
 ```sh
-claude mcp add altivola-db -- docker exec -i altivola-db altivola-db mcp
+claude mcp add altivola-db -- /Applications/altivola-db.app/Contents/MacOS/node \
+  /Applications/altivola-db.app/Contents/Resources/server/altivola-db.js mcp
 ```
+
+For Windows and other clients, see the [guide](docs/guide.md#use-it-with-ai-agents-mcp).
 
 ## Connect to object storage
 

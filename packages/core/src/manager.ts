@@ -6,29 +6,27 @@ import { openRedis } from './drivers/redis.ts'
 import { openS3 } from './drivers/s3.ts'
 import { openSQLite } from './drivers/sqlite.ts'
 import { openSQLServer } from './drivers/sqlserver.ts'
-import { dialURL } from './hostalias.ts'
 import type { Conn, Driver } from './types.ts'
 
-/** Connects to c. Inside the Docker image, localhost in the URL means the host machine. */
+/** Connects to c. */
 export function openDriver(c: Pick<Conn, 'kind' | 'url' | 'readOnly'>): Promise<Driver> {
-  const url = dialURL(c.url)
   switch (c.kind) {
     case 'postgres':
-      return openPostgres(url, c.readOnly)
+      return openPostgres(c.url, c.readOnly)
     case 'mongo':
-      return openMongo(url, c.readOnly)
+      return openMongo(c.url, c.readOnly)
     case 'mysql':
-      return openMySQL(url, c.readOnly)
+      return openMySQL(c.url, c.readOnly)
     case 'sqlite':
-      return openSQLite(url, c.readOnly)
+      return openSQLite(c.url, c.readOnly)
     case 'sqlserver':
-      return openSQLServer(url, c.readOnly)
+      return openSQLServer(c.url, c.readOnly)
     case 'redis':
-      return openRedis(url, c.readOnly)
+      return openRedis(c.url, c.readOnly)
     case 'd1':
-      return openD1(url, c.readOnly)
+      return openD1(c.url, c.readOnly)
     case 's3':
-      return openS3(url)
+      return openS3(c.url)
   }
   throw new Error(`unknown connection kind ${JSON.stringify(c.kind)}`)
 }

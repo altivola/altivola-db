@@ -1,5 +1,5 @@
 // Postgres copy, dump and import through pg_dump, pg_restore and psql, which
-// must be on PATH (the Docker image has them).
+// must be on PATH.
 
 import { spawn, spawnSync } from 'node:child_process'
 import { createInterface } from 'node:readline'
@@ -16,7 +16,7 @@ export function hasTool(name: string): boolean {
 
 export function needTool(name: string) {
   if (!hasTool(name)) {
-    throw new Error(`${name} not found: install the PostgreSQL client tools, or use the Docker image, which has them`)
+    throw new Error(`${name} not found: install the PostgreSQL client tools`)
   }
 }
 

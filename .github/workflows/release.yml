@@ -1,7 +1,7 @@
 name: Release
 
-# Push a tag like v0.1.0 to publish ghcr.io/pinguincharming/pichy-db and the desktop apps
-# (macOS and Windows). Run it by hand to build the desktop apps as workflow artifacts
+# Push a tag like v0.1.0 to publish the desktop apps (macOS and Windows) as a
+# GitHub release. Run it by hand to build the desktop apps as workflow artifacts
 # without releasing anything.
 on:
   push:
@@ -9,49 +9,25 @@ on:
   workflow_dispatch:
 
 jobs:
-  image:
+  release:
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      packages: write
     steps:
       - uses: actions/checkout@v5
-      - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ghcr.io/${{ github.repository }}
-          tags: |
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=raw,value=latest
-      - uses: docker/build-push-action@v6
-        with:
-          context: .
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          build-args: VERSION=${{ steps.meta.outputs.version }}
       - name: GitHub release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release create "$GITHUB_REF_NAME" --generate-notes --verify-tag
 
-  # The desktop apps, added to the release the image job created. They are not
-  # signed by Apple or Microsoft; the updater files are signed with the key in
+  # The desktop apps, added to the GitHub release the release job creates. They
+  # are not signed by Apple or Microsoft; the updater files are signed with the key in
   # pinguincharming/secrets (altivola-db/release.env) so installed apps can update.
   # One at a time, so each run adds its platform to latest.json in turn.
   desktop:
-    needs: image
-    if: ${{ !cancelled() && (needs.image.result == 'success' || needs.image.result == 'skipped') }}
+    needs: release
+    if: ${{ !cancelled() && (needs.release.result == 'success' || needs.release.result == 'skipped') }}
     strategy:
       fail-fast: false
       max-parallel: 1

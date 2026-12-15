@@ -29,18 +29,3 @@ jobs:
       - run: pnpm build
       - name: OpenAPI spec is up to date
         run: pnpm openapi && git diff --exit-code apps/api/openapi.json
-
-  docker:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - name: Build the image
-        run: docker compose build
-      - name: The image starts and answers
-        run: |
-          docker run -d --name adb -p 127.0.0.1:7789:7789 ghcr.io/pinguincharming/pichy-db:latest
-          for i in $(seq 1 30); do curl -sf http://localhost:7789/ > /dev/null && break; sleep 1; done
-          curl -sf http://localhost:7789/ | grep -q altivola-db-token
-          docker exec adb altivola-db conn add t postgres://localhost/app
-          docker exec adb altivola-db conn list | grep -q postgres
-          docker exec adb pg_dump --version

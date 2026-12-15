@@ -1,6 +1,6 @@
 // The desktop app starts the Pichy DB server (Node, bundled as a sidecar)
 // on localhost and shows its web UI in the window. Running on the machine
-// itself means databases behind a VPN are reachable without Docker.
+// itself means databases behind a VPN are reachable.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use std::sync::Mutex;
@@ -128,7 +128,7 @@ fn main() {
                     script.to_string_lossy().to_string(),
                     "serve".into(),
                     "--addr".into(),
-                    // Not 7789, which the Docker image uses. A taken port falls back to a free one.
+                    // Not 7789, the default of `altivola-db serve`. A taken port falls back to a free one.
                     "127.0.0.1:7791".into(),
                     "--no-browser".into(),
                 ])

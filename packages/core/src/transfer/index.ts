@@ -4,7 +4,6 @@
 
 import { open } from 'node:fs/promises'
 import type { Writable } from 'node:stream'
-import { dialURL } from '../hostalias.ts'
 import type { Conn } from '../types.ts'
 import { copyMongo, dumpMongo, restoreMongo } from './mongo.ts'
 import { copyPostgres, dumpPostgres, needTool, restorePostgres } from './postgres.ts'
@@ -55,15 +54,15 @@ export async function copyDatabase(
   signal?: AbortSignal,
 ): Promise<CopyReport> {
   checkCopy(src, dst, opt)
-  if (src.kind === 'mongo') return copyMongo(dialURL(src.url), dialURL(dst.url), opt, log, signal)
-  return copyPostgres(dialURL(src.url), dialURL(dst.url), opt, log, signal)
+  if (src.kind === 'mongo') return copyMongo(src.url, dst.url, opt, log, signal)
+  return copyPostgres(src.url, dst.url, opt, log, signal)
 }
 
 /** Writes c's database to out. The caller ends out. */
 export async function dumpDatabase(c: Conn, opt: CopyOptions, out: Writable, log: Log, signal?: AbortSignal) {
   checkDump(c, opt)
-  if (c.kind === 'mongo') return dumpMongo(dialURL(c.url), opt, out, log, signal)
-  return dumpPostgres(dialURL(c.url), opt, out, log, signal)
+  if (c.kind === 'mongo') return dumpMongo(c.url, opt, out, log, signal)
+  return dumpPostgres(c.url, opt, out, log, signal)
 }
 
 /** Loads a dump file into c, replacing what the file contains, like a copy does. */
@@ -90,7 +89,7 @@ export async function restoreDatabase(
     if (head[0] !== 0x1f || head[1] !== 0x8b) {
       throw new Error('not a MongoDB dump (expected a .mongo.gz file made by Pichy DB or slimdb)')
     }
-    return restoreMongo(dialURL(c.url), opt, path, log, signal)
+    return restoreMongo(c.url, opt, path, log, signal)
   }
-  return restorePostgres(dialURL(c.url), opt, path, head, log, signal)
+  return restorePostgres(c.url, opt, path, head, log, signal)
 }

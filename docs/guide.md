@@ -23,31 +23,10 @@ Everything about Pichy DB (formerly altivola-db) in one page. For the short vers
 - **MCP server**: list connections, browse objects, describe, query, explain.
 - **REST API** with docs at `/api`, the same one the UI uses.
 
-## Run it with Docker
-
-```sh
-docker run -d --name altivola-db --restart unless-stopped \
-  -p 127.0.0.1:7789:7789 -v altivola-db-data:/data \
-  --add-host host.docker.internal:host-gateway \
-  ghcr.io/pinguincharming/pichy-db:latest
-```
-
-or, from a clone of this repo, `docker compose up -d`. Then open http://localhost:7789.
-
-- `localhost` in a connection URL means your machine, not the container: the image rewrites it to
-  `host.docker.internal` (set `ALTIVOLA_DB_LOCALHOST_ALIAS=` to turn that off). For databases in other containers,
-  use their container or service name.
-- Keep the port published on `127.0.0.1` as above. Anyone who can reach the port can run queries.
-- Manage connections from the terminal with `docker exec altivola-db altivola-db conn add ...`. Do not run a bare
-  `docker exec altivola-db altivola-db`: with no command it starts a second server inside the container.
-- MCP through the running container: `claude mcp add altivola-db -- docker exec -i altivola-db altivola-db mcp`
-- The image has the PostgreSQL 18 client tools (`pg_dump`, `pg_restore`, `psql`) for dump, import and copy.
-- Update: `docker compose pull && docker compose up -d`.
-
 ## Desktop app (macOS and Windows)
 
-The desktop app runs the same server inside the app, so it needs no Docker and reaches whatever your computer reaches,
-VPN included. It listens on `127.0.0.1:7791` and keeps its data in `~/Library/Application Support/altivola-db`
+Pichy DB is a desktop app. It runs its server inside the app, so it reaches whatever your computer reaches, VPN
+included. It listens on `127.0.0.1:7791` and keeps its data in `~/Library/Application Support/altivola-db`
 (macOS) or `%AppData%\altivola-db` (Windows). It checks for a new release when it starts and asks before it installs
 one.
 
@@ -63,13 +42,17 @@ Dump, import and copy use `pg_dump`, `pg_restore` and `psql` from your machine. 
 app also looks in Homebrew's libpq folder). On Windows: install PostgreSQL's command line tools and add their `bin`
 folder to `PATH`.
 
-To move connections from the Docker container on macOS:
-`docker cp altivola-db:/data/connections.json ~/Library/Application\ Support/altivola-db/`, then change
-`host.docker.internal` back to `localhost` in that file.
-
 MCP for the macOS app: `claude mcp add altivola-db -- /Applications/altivola-db.app/Contents/MacOS/node
 /Applications/altivola-db.app/Contents/Resources/server/altivola-db.js mcp`. On Windows, point at `node.exe` and
-`server\altivola-db.js` in the folder the app was installed to.
+`server\altivola-db.js` in the folder the app was installed to. See [Use it with AI agents](#use-it-with-ai-agents-mcp)
+for other clients.
+
+### Coming from the Docker image
+
+Older versions also shipped a Docker image, which is no longer published. To move its connections into the desktop
+app on macOS, run `docker cp altivola-db:/data/connections.json ~/Library/Application\ Support/altivola-db/` (with the
+app closed), then change `host.docker.internal` back to `localhost` in that file. On Windows, copy the file to
+`%AppData%\altivola-db\` the same way.
 
 To build it yourself (needs Rust, from https://rustup.rs):
 
@@ -82,12 +65,12 @@ The bundles land in `apps/desktop/src-tauri/target/release/bundle/`.
 
 ## Coming from slimdb
 
-The connection file has the same format. Copy slimdb's file out of its container and import it:
+The connection file has the same format. Copy slimdb's file out of its container and import it with the
+[command line](#command-line):
 
 ```sh
 docker cp slimdb:/data/connections.json ./slimdb-connections.json
-docker cp ./slimdb-connections.json altivola-db:/tmp/slimdb-connections.json
-docker exec altivola-db altivola-db conn import /tmp/slimdb-connections.json
+altivola-db conn import ./slimdb-connections.json
 rm ./slimdb-connections.json   # it holds passwords
 ```
 
@@ -106,8 +89,6 @@ MongoDB dumps made by slimdb (`.mongo.gz`) import too.
 | Cloudflare D1   | `d1://<api token>@<account id>/<database id>`                             |
 
 - Postgres `sslmode` works like it does in `psql`: `require` encrypts without checking the certificate.
-- With Docker, a SQLite file has to be mounted into the container, e.g. `-v ~/data:/sqlite`, then use
-  `sqlite:///sqlite/app.db`.
 
 ## Running queries
 
@@ -219,7 +200,15 @@ altivola-db copy --mode data --schema public dev/app local/app
 altivola-db mcp                               # the MCP server on stdio
 ```
 
-In Docker, put `docker exec altivola-db` (or `docker exec -i` for `mcp`) in front.
+The desktop app does not put `altivola-db` on your `PATH`. Run it with the app's own Node, which uses the same
+connections as the app:
+
+```sh
+alias altivola-db='/Applications/altivola-db.app/Contents/MacOS/node /Applications/altivola-db.app/Contents/Resources/server/altivola-db.js'
+```
+
+On Windows, use `node.exe` and `server\altivola-db.js` in the folder the app was installed to. From a clone of this
+repo, `pnpm cli <command>` works too.
 
 ## Use it with AI agents (MCP)
 
@@ -232,14 +221,25 @@ In Docker, put `docker exec altivola-db` (or `docker exec -i` for `mcp`) in fron
 | `query`            | Run SQL, mongosh or Redis statements (default 100 rows, max 1000) |
 | `explain`          | Query plan, optionally with analyze                               |
 
-**Claude Code:** `claude mcp add altivola-db -- docker exec -i altivola-db altivola-db mcp`
+The MCP server is the app's own Node running `altivola-db.js mcp`. The paths below are for the macOS app; on Windows,
+use `node.exe` and `server\altivola-db.js` in the folder the app was installed to.
+
+**Claude Code:**
+
+```sh
+claude mcp add altivola-db -- /Applications/altivola-db.app/Contents/MacOS/node \
+  /Applications/altivola-db.app/Contents/Resources/server/altivola-db.js mcp
+```
 
 **Claude Desktop, Cursor and other clients** (JSON config):
 
 ```json
 {
   "mcpServers": {
-    "altivola-db": { "command": "docker", "args": ["exec", "-i", "altivola-db", "altivola-db", "mcp"] }
+    "altivola-db": {
+      "command": "/Applications/altivola-db.app/Contents/MacOS/node",
+      "args": ["/Applications/altivola-db.app/Contents/Resources/server/altivola-db.js", "mcp"]
+    }
   }
 }
 ```
@@ -250,25 +250,24 @@ In Docker, put `docker exec altivola-db` (or `docker exec -i` for `mcp`) in fron
 
 ## Where things are stored
 
-Connections and history live in `/data` in the container (the `altivola-db-data` volume), or, when run from source, in
-your user config folder under `altivola-db/` (`~/Library/Application Support` on macOS, `~/.config` on Linux,
-`%AppData%` on Windows). Set `ALTIVOLA_DB_HOME` to use another folder. Connection URLs, passwords included, are stored
-in plain text in `connections.json` with file mode 0600.
+Connections and history live in your user config folder under `altivola-db/` (`~/Library/Application Support` on
+macOS, `~/.config` on Linux, `%AppData%` on Windows), for the desktop app and the command line alike. Set
+`ALTIVOLA_DB_HOME` to use another folder. Connection URLs, passwords included, are stored in plain text in
+`connections.json` with file mode 0600.
 
 ## Security notes
 
 - The server only answers requests for `localhost`/loopback hosts, which blocks DNS-rebinding attacks, and every API
   call needs a random token issued per run and put in the page, which blocks other websites from calling the API
   (CSRF).
-- `altivola-db serve` refuses to listen on a non-loopback address (the Docker image opts in and publishes the port on
-  `127.0.0.1`).
+- `altivola-db serve` refuses to listen on a non-loopback address.
 - The read-only flag sets `default_transaction_read_only` on Postgres, a read-only session on MySQL, read-only mode on
   SQLite, and refuses writing statements on SQL Server, write methods on MongoDB and write commands on Redis. It guards
   against mistakes; it is not a security boundary.
 
 ## Development
 
-Needs Node 24, pnpm (through corepack) and Docker.
+Needs Node 24, pnpm (through corepack) and Docker (the integration tests start real databases in containers).
 
 ```sh
 corepack enable
