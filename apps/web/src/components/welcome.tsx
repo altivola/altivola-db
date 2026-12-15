@@ -28,12 +28,7 @@ export function Welcome({ onAdd }: { onAdd: () => void }) {
   return (
     <div className="grid h-full place-items-center p-6">
       <div className="w-full max-w-md rounded-xl border bg-card p-8 text-center shadow-xs">
-        <span
-          aria-hidden
-          className="mx-auto grid size-11 place-items-center rounded-xl bg-highlight text-2xl font-semibold text-highlight-foreground"
-        >
-          p
-        </span>
+        <img src="/pichy.webp" alt="" aria-hidden width="200" height="324" className="mx-auto h-24 w-auto" />
         <h1 className="mt-5 text-xl font-semibold">Welcome to Pichy DB</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Look at your databases, run queries and let an AI agent help, all from this computer. Your connections stay
