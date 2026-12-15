@@ -1,59 +1,60 @@
 /*
- * Personal brand tokens: black, yellow #FAFB03, white (Opini.id style).
- * Yellow is a fill with black text, never text on white (contrast 1.1:1).
+ * Pinguin Charming brand tokens (15 Dec 2026), from the Pichy penguin:
+ * paper #fff8ec, ink navy #1d2440 and ice #bfe3f2, night #141a2e for dark mode. No yellow.
+ * Ice is a fill behind ink text, never text on paper or white.
  * Names follow shadcn/ui so its components pick these up directly.
  * `card` is the panel color: the editor and the grid sit on it.
  */
 :root {
   --radius: 0.625rem;
 
-  --background: #ffffff;
-  --foreground: #0a0a0a;
-  --card: #fafafa;
-  --card-foreground: #0a0a0a;
+  --background: #fff8ec;
+  --foreground: #1d2440;
+  --card: #fffdf8;
+  --card-foreground: #1d2440;
   --popover: #ffffff;
-  --popover-foreground: #0a0a0a;
+  --popover-foreground: #1d2440;
 
-  --primary: #000000;
-  --primary-foreground: #ffffff;
-  --secondary: #f2f2f2;
-  --secondary-foreground: #000000;
-  --muted: #f2f2f2;
-  --muted-foreground: #666666;
-  --accent: #ececec;
-  --accent-foreground: #000000;
-  --destructive: #d92d20;
+  --primary: #1d2440;
+  --primary-foreground: #fff8ec;
+  --secondary: #f3ebdb;
+  --secondary-foreground: #1d2440;
+  --muted: #f3ebdb;
+  --muted-foreground: #5b6380;
+  --accent: #e6f3f9;
+  --accent-foreground: #1d2440;
+  --destructive: #d9363e;
 
-  --border: #e5e5e5;
-  --input: #dfdfdf;
-  --ring: #000000;
+  --border: #e8dfcc;
+  --input: #d9cdb6;
+  --ring: #5aa9cf;
 
-  --highlight: #fafb03;
-  --highlight-foreground: #000000;
+  --highlight: #bfe3f2;
+  --highlight-foreground: #1d2440;
 }
 
 .dark {
-  --background: #0a0a0a;
-  --foreground: #ededed;
-  --card: #111111;
-  --card-foreground: #ededed;
-  --popover: #141414;
-  --popover-foreground: #ededed;
+  --background: #141a2e;
+  --foreground: #f1ead9;
+  --card: #1a2138;
+  --card-foreground: #f1ead9;
+  --popover: #1c2440;
+  --popover-foreground: #f1ead9;
 
-  --primary: #fafb03;
-  --primary-foreground: #000000;
-  --secondary: #1a1a1a;
-  --secondary-foreground: #ededed;
-  --muted: #1a1a1a;
-  --muted-foreground: #8f8f8f;
-  --accent: #222222;
-  --accent-foreground: #ffffff;
-  --destructive: #f97066;
+  --primary: #bfe3f2;
+  --primary-foreground: #1d2440;
+  --secondary: #222a48;
+  --secondary-foreground: #f1ead9;
+  --muted: #222a48;
+  --muted-foreground: #9aa3bf;
+  --accent: #2a3354;
+  --accent-foreground: #fff4e0;
+  --destructive: #f2555a;
 
-  --border: #222222;
-  --input: #2a2a2a;
-  --ring: #fafb03;
+  --border: #2a3354;
+  --input: #343e63;
+  --ring: #bfe3f2;
 
-  --highlight: #fafb03;
-  --highlight-foreground: #000000;
+  --highlight: #bfe3f2;
+  --highlight-foreground: #1d2440;
 }

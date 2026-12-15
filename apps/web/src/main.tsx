@@ -44,7 +44,7 @@ function App() {
       <header className="flex items-center gap-3 border-b px-3 py-2">
         <div className="flex flex-1 items-center gap-2.5">
           <img src="/icon.png" alt="" aria-hidden className="size-6 rounded-md" />
-          <span className="text-sm font-semibold">Pichy DB</span>
+          <span className="font-display text-[15px] font-semibold">Pichy DB</span>
         </div>
         <button
           type="button"
