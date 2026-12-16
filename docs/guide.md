@@ -97,7 +97,9 @@ MongoDB dumps made by slimdb (`.mongo.gz`) import too.
 ## Running queries
 
 Click **+** beside a connection to start a query. In **Schema**, click a table to inspect its columns.
-Double-click it to run a preview in a new query.
+You can keep several tables expanded. Click a table again to collapse it.
+Double-click to preview its rows. Double-click again to return to the same query and results. Use **Run** to refresh.
+If you changed the SQL, Pichy DB keeps your edits and opens a separate preview.
 
 Pichy DB names a query locally when you run it. It uses a leading comment like `-- Monthly revenue`
 or a short description of the SQL. Unsupported statements fall back to a preview of the first line.

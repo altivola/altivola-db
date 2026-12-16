@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { cn } from 'cn'
 import { ChevronDown, ChevronRight, Database, FileCode2, Lock, Pencil, Plus, RefreshCw, Table2, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { api, type Conn, type TreeNode } from '@/lib/api'
 import {
@@ -21,6 +21,7 @@ import {
   toggleFolder,
   useApp,
 } from '@/lib/state'
+import { wholeText } from './editor'
 import { Input } from './ui/input'
 
 const letters: Record<string, string> = {
@@ -89,7 +90,7 @@ const redisRead: Record<string, (k: string) => string> = {
   stream: (k) => `XRANGE ${k} - + COUNT 100`,
 }
 
-/** Puts a query for the object's first rows in the editor and runs it. */
+/** Reuse the most recent matching preview, including queries restored from disk. */
 function queryObject(conn: Conn, group: TreeNode, obj: TreeNode) {
   let q: string
   switch (conn.kind) {
@@ -110,8 +111,18 @@ function queryObject(conn: Conn, group: TreeNode, obj: TreeNode) {
     default:
       q = `select * from ${obj.object} limit 100;`
   }
-  const tab = newTab(conn, q, hasDbSelect(conn) ? (obj.database ?? group.name) : undefined)
-  void runQuery(tab, q)
+  const db = hasDbSelect(conn) ? (obj.database ?? group.name) : ''
+  const { tabs, active } = useApp.getState()
+  // The current editor saves on a debounce, so its stored text may be stale.
+  const matches = tabs.filter(
+    (t) => t.connId === conn.id && t.db === db && (t.id === active ? wholeText() : t.text) === q,
+  )
+  const existing = matches.find((t) => t.id === active) ?? matches.sort((a, b) => (b.used ?? 0) - (a.used ?? 0))[0]
+  if (existing) {
+    activateTab(existing.id)
+    if (existing.running || existing.results.length || Object.values(existing.pending).some(pendingCount)) return
+  }
+  void runQuery(existing ?? newTab(conn, q, db), q)
 }
 
 const objectKey = (conn: Conn, group: string, name: string) => `o:${conn.id}:${group}:${name}`
@@ -333,15 +344,22 @@ export function Explorer({ conn }: { conn: Conn }) {
   }, [tree, conn])
   const activeObject = useApp((s) => s.activeObject)
 
-  // Keep the selected object in view, also when ⌘K picked it.
+  // Keep details independent. Closing another table above the pointer would
+  // move the next click onto a different row, even in a list too short to scroll.
+  const [details, setDetails] = useState<string[]>([])
+
+  // A command palette selection can be outside the current filter or viewport.
   useEffect(() => {
-    if (!activeObject) return
-    if (!document.querySelector(`[data-tree-key="${CSS.escape(activeObject)}"]`)) setFilter('')
-    const t = setTimeout(() => {
-      document.querySelector(`[data-tree-key="${CSS.escape(activeObject)}"]`)?.scrollIntoView({ block: 'nearest' })
+    if (!activeObject || !tree?.nodes) return
+    const selector = `[data-tree-key="${CSS.escape(activeObject)}"]`
+    if (!document.querySelector(selector)) setFilter('')
+    setDetails((keys) => (keys.includes(activeObject) ? keys : [...keys, activeObject]))
+    const frame = requestAnimationFrame(() => {
+      document.querySelector(selector)?.scrollIntoView({ block: 'nearest' })
+      setActiveObject(null)
     })
-    return () => clearTimeout(t)
-  }, [activeObject])
+    return () => cancelAnimationFrame(frame)
+  }, [activeObject, tree?.nodes])
 
   const groups = term
     ? tree?.nodes
@@ -377,12 +395,19 @@ export function Explorer({ conn }: { conn: Conn }) {
         aria-label="Filter objects"
         className="h-9 rounded-xl border-transparent bg-muted text-xs shadow-none md:text-xs dark:bg-muted"
       />
-      <div className="min-h-0 flex-1 overflow-auto text-xs text-muted-foreground">
+      <div className="min-h-0 flex-1 overflow-auto text-xs text-muted-foreground [overflow-anchor:none]">
         {tree?.loading && <p>Loading…</p>}
         {tree?.error && <p className="whitespace-pre-wrap break-words text-destructive">{tree.error}</p>}
         {groups?.length === 0 && <p className="p-2">{term ? 'No matching objects' : 'No objects'}</p>}
         {groups?.map((group) => (
-          <GroupNode key={group.name} conn={conn} group={group} filtering={!!term} />
+          <GroupNode
+            key={group.name}
+            conn={conn}
+            group={group}
+            filtering={!!term}
+            details={details}
+            setDetails={setDetails}
+          />
         ))}
       </div>
       <p className="text-center text-[11px] text-muted-foreground">Double-click to open a query</p>
@@ -390,11 +415,47 @@ export function Explorer({ conn }: { conn: Conn }) {
   )
 }
 
-function GroupNode({ conn, group, filtering }: { conn: Conn; group: TreeNode; filtering: boolean }) {
+function GroupNode({
+  conn,
+  group,
+  filtering,
+  details,
+  setDetails,
+}: {
+  conn: Conn
+  group: TreeNode
+  filtering: boolean
+  details: string[]
+  setDetails: React.Dispatch<React.SetStateAction<string[]>>
+}) {
   const key = `g:${conn.id}:${group.name}`
   const open = useApp((s) => s.expanded.includes(key)) || filtering
-  const activeObject = useApp((s) => s.activeObject)
   const children = group.children ?? []
+  // A sticky header can move away from the pointer if the first click of
+  // a double-click collapses it. Only defer closing, never opening.
+  const closing = useRef(new Map<string, ReturnType<typeof setTimeout>>())
+  useEffect(() => {
+    const timers = closing.current
+    return () => {
+      for (const timer of timers.values()) clearTimeout(timer)
+    }
+  }, [])
+
+  function inspect(key: string, open: boolean) {
+    clearTimeout(closing.current.get(key))
+    closing.current.delete(key)
+    if (open) {
+      setDetails((keys) => (keys.includes(key) ? keys : [...keys, key]))
+    } else {
+      closing.current.set(
+        key,
+        setTimeout(() => {
+          closing.current.delete(key)
+          setDetails((keys) => keys.filter((k) => k !== key))
+        }, 280),
+      )
+    }
+  }
 
   return (
     <div>
@@ -413,24 +474,27 @@ function GroupNode({ conn, group, filtering }: { conn: Conn; group: TreeNode; fi
       {open &&
         children.map((child) => {
           const ckey = objectKey(conn, group.name, child.name)
-          const on = activeObject === ckey
+          const on = details.includes(ckey)
           return (
             <div key={ckey}>
               <button
                 type="button"
                 data-tree-key={ckey}
                 aria-expanded={on}
-                title="Click to inspect, double-click to open a new query"
+                title="Click to inspect, double-click to open or resume a preview"
                 className={cn(
                   row,
                   on
-                    ? 'bg-accent font-semibold text-accent-foreground hover:bg-accent'
+                    ? 'sticky top-0 z-10 bg-accent font-semibold text-accent-foreground hover:bg-accent'
                     : 'text-muted-foreground hover:text-foreground',
                 )}
                 style={{ paddingLeft: 10 }}
-                onClick={() => (on ? setActiveObject(null) : revealObject(conn, group, child))}
+                onClick={(event) => {
+                  if (event.detail > 1) return
+                  inspect(ckey, !on)
+                }}
                 onDoubleClick={() => {
-                  setActiveObject(ckey)
+                  inspect(ckey, true)
                   queryObject(conn, group, child)
                 }}
               >
