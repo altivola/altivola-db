@@ -9,6 +9,7 @@ import {
   openDriver,
   type Result,
   type Store,
+  suggestTitle,
 } from '@app/core'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
@@ -189,12 +190,19 @@ export function createMcpServer(store: Store, dbs: Manager, version: string) {
         'Statements run in order and stop at the first error. Writes are allowed unless the connection is read-only.',
       inputSchema: {
         connection,
+        title: z
+          .string()
+          .trim()
+          .min(1)
+          .max(96)
+          .optional()
+          .describe('Short purpose of this query for local history. Leave out sensitive values.'),
         query: z.string().describe('SQL for SQL databases, mongosh syntax for MongoDB, commands for Redis'),
         database,
         limit: z.number().int().optional().describe('maximum rows per statement, default 100, max 1000'),
       },
     },
-    async ({ connection, query, database, limit }) => {
+    async ({ connection, query, database, limit, title }) => {
       let conn: Conn
       let driver: Driver
       try {
@@ -216,6 +224,7 @@ export function createMcpServer(store: Store, dbs: Manager, version: string) {
         error = errorMessage(e)
       }
       store.addHistory({
+        title: title?.replace(/\s+/g, ' ') || (await suggestTitle(conn.kind, query)),
         connId: conn.id,
         ...(database ? { database } : {}),
         query,

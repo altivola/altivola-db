@@ -1,22 +1,27 @@
+import { useQuery } from '@tanstack/react-query'
 import { cn } from 'cn'
-import { ChevronDown, ChevronRight, Lock, Pencil, Plus, RefreshCw } from 'lucide-react'
-import { useEffect } from 'react'
+import { ChevronDown, ChevronRight, Database, FileCode2, Lock, Pencil, Plus, RefreshCw, Table2, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import type { Conn, TreeNode } from '@/lib/api'
+import { api, type Conn, type TreeNode } from '@/lib/api'
 import {
+  activateTab,
   activeConn,
-  describeObject,
+  closeTab,
   hasDbSelect,
   loadTree,
+  newTab,
+  pendingCount,
+  queryTitle,
   runQuery,
   selectConnection,
   setActiveObject,
-  setDatabase,
+  showExplorer,
   toggleExpanded,
   toggleFolder,
   useApp,
 } from '@/lib/state'
-import { appendToEditor } from './editor'
+import { Input } from './ui/input'
 
 const letters: Record<string, string> = {
   postgres: 'PG',
@@ -55,6 +60,13 @@ const kindColors: Record<string, string> = {
 }
 
 export function KindIcon({ kind, active }: { kind: string; active?: boolean }) {
+  if (kindColors[kind])
+    return (
+      <span title={kind} className={cn('grid size-6 shrink-0 place-items-center rounded-lg', kindColors[kind])}>
+        <Database className="size-3.5" />
+      </span>
+    )
+  if (kind === 'table' || kind === 'collection') return <Table2 className="size-3.5 shrink-0" />
   return (
     <span
       aria-hidden
@@ -78,7 +90,7 @@ const redisRead: Record<string, (k: string) => string> = {
 }
 
 /** Puts a query for the object's first rows in the editor and runs it. */
-function queryObject(conn: Conn, obj: TreeNode) {
+function queryObject(conn: Conn, group: TreeNode, obj: TreeNode) {
   let q: string
   switch (conn.kind) {
     case 'mongo':
@@ -98,9 +110,8 @@ function queryObject(conn: Conn, obj: TreeNode) {
     default:
       q = `select * from ${obj.object} limit 100;`
   }
-  appendToEditor(q)
-  const tab = useApp.getState().tabs.find((t) => t.id === useApp.getState().active)
-  if (tab) void runQuery(tab, q)
+  const tab = newTab(conn, q, hasDbSelect(conn) ? (obj.database ?? group.name) : undefined)
+  void runQuery(tab, q)
 }
 
 const objectKey = (conn: Conn, group: string, name: string) => `o:${conn.id}:${group}:${name}`
@@ -112,30 +123,30 @@ export function revealObject(conn: Conn, group: TreeNode, child: TreeNode) {
   toggleExpanded(`g:${conn.id}:${group.name}`, true)
   const folder = conn.name.indexOf('/') > 0 ? conn.name.slice(0, conn.name.indexOf('/')) : ''
   if (folder && useApp.getState().collapsed.includes(`f:${folder}`)) toggleFolder(`f:${folder}`)
+  showExplorer(true)
   setActiveObject(objectKey(conn, group.name, child.name))
-  if (conn.kind === 'mongo') setDatabase(child.database ?? '')
-  if (conn.kind === 'redis') setDatabase(group.name)
-  void describeObject(conn, child)
 }
 
 const row =
-  'flex h-7 w-full cursor-pointer select-none items-center gap-2 rounded-md px-2 text-left text-[13px] hover:bg-accent'
+  'flex h-8 w-full cursor-pointer select-none items-center gap-2 rounded-md px-2 text-left text-[13px] hover:bg-accent'
 
 export function Sidebar({ onAdd, onEdit }: { onAdd: () => void; onEdit: (c: Conn) => void }) {
   const conns = useApp((s) => s.conns)
   const collapsed = useApp((s) => s.collapsed)
   const loaded = useApp((s) => s.loaded)
   const loadError = useApp((s) => s.loadError)
-  const activeObject = useApp((s) => s.activeObject)
-
-  // Keep the selected object in view, also when ⌘K picked it.
+  const active = useApp((s) => s.active)
+  const conn = useApp(activeConn)
   useEffect(() => {
-    if (!activeObject) return
-    const t = setTimeout(() => {
-      document.querySelector(`[data-tree-key="${CSS.escape(activeObject)}"]`)?.scrollIntoView({ block: 'nearest' })
-    })
-    return () => clearTimeout(t)
-  }, [activeObject])
+    if (!active || !conn) return
+    toggleExpanded(`c:${conn.id}`, true)
+    const folder = `f:${conn.name.split('/')[0]}`
+    if (conn.name.includes('/') && useApp.getState().collapsed.includes(folder)) toggleFolder(folder)
+    const frame = requestAnimationFrame(() =>
+      document.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest' }),
+    )
+    return () => cancelAnimationFrame(frame)
+  }, [active, conn])
 
   // A name like "li3/dev/db_bvt_v2" puts the connection in folder "li3".
   const folders = new Map<string, Conn[]>()
@@ -147,16 +158,16 @@ export function Sidebar({ onAdd, onEdit }: { onAdd: () => void; onEdit: (c: Conn
 
   return (
     <aside className="flex h-full flex-col bg-background">
-      <div className="flex items-center justify-between py-2 pr-2 pl-4">
-        <span className="text-xs font-semibold text-muted-foreground">Connections</span>
-        <Button size="icon-sm" variant="ghost" title="New connection" aria-label="New connection" onClick={onAdd}>
-          <Plus />
+      <div className="flex items-center justify-between pt-2 pb-4 pl-2">
+        <span className="font-display text-lg font-semibold">Queries</span>
+        <Button size="xs" variant="ghost" title="New connection" aria-label="New connection" onClick={onAdd}>
+          <Plus /> Connect
         </Button>
       </div>
-      <div className="min-h-0 flex-1 overflow-auto px-2 pb-4" role="tree">
+      <nav className="min-h-0 flex-1 overflow-auto pb-4" aria-label="Queries by connection">
         {loadError && <p className="px-2 text-xs text-destructive">{loadError}</p>}
         {loaded && !conns.length && !loadError && (
-          <p className="px-2 text-xs text-muted-foreground">No connections yet. Click + to add one.</p>
+          <p className="px-2 text-xs text-muted-foreground">No connections yet. Click Connect to add one.</p>
         )}
         {[...folders].map(([folder, list]) => {
           if (!folder) return list.map((c) => <ConnNode key={c.id} conn={c} label={c.name} depth={0} onEdit={onEdit} />)
@@ -181,7 +192,7 @@ export function Sidebar({ onAdd, onEdit }: { onAdd: () => void; onEdit: (c: Conn
             </div>
           )
         })}
-      </div>
+      </nav>
     </aside>
   )
 }
@@ -212,94 +223,176 @@ function ConnNode({
   const key = `c:${conn.id}`
   const open = useApp((s) => s.expanded.includes(key))
   const active = useApp((s) => activeConn(s)?.id === conn.id)
-  const tree = useApp((s) => s.trees[conn.id])
-  const pad = depth * 12
-
-  // A connection left open on the last visit loads its tree again.
-  useEffect(() => {
-    if (open && !tree) void loadTree(conn)
-  }, [open, tree, conn])
-
+  const tabs = useApp((s) => s.tabs)
+  const selected = useApp((s) => s.active)
+  const queries = tabs.filter((t) => t.connId === conn.id)
   return (
-    <div>
-      <div
-        role="treeitem"
-        tabIndex={0}
-        aria-expanded={open}
-        title={`${conn.name} (${conn.kind}${conn.readOnly ? ', read-only' : ''})`}
-        style={{ paddingLeft: 8 + pad }}
-        className={cn(row, 'group', active && 'font-semibold')}
-        onClick={() => {
-          if (active) {
-            toggleExpanded(key)
-            if (!useApp.getState().trees[conn.id]) void loadTree(conn)
-          } else selectConnection(conn)
-        }}
-        onKeyDown={(e) => e.key === 'Enter' && selectConnection(conn)}
-      >
-        {open ? (
-          <ChevronDown className="size-3 shrink-0 text-muted-foreground" />
-        ) : (
-          <ChevronRight className="size-3 shrink-0 text-muted-foreground" />
-        )}
-        <KindIcon kind={conn.kind} />
-        <span className="truncate">{label}</span>
-        {conn.readOnly && <Lock className="size-3 shrink-0 text-muted-foreground" aria-label="read-only" />}
-        <span className="ml-auto flex items-center gap-1.5">
-          <button
-            type="button"
-            title="Edit connection"
-            aria-label={`Edit ${conn.name}`}
-            className="hidden rounded p-0.5 text-muted-foreground hover:bg-background hover:text-foreground group-hover:block"
-            onClick={(e) => {
-              e.stopPropagation()
-              onEdit(conn)
-            }}
-          >
-            <Pencil className="size-3" />
-          </button>
+    <div className="mb-3" style={{ paddingLeft: depth * 12 }}>
+      <div className="group flex items-center rounded-lg hover:bg-muted">
+        <Button
+          size="icon-xs"
+          variant="ghost"
+          aria-label={`Queries in ${conn.name}`}
+          aria-expanded={open}
+          onClick={() => (queries.length ? toggleExpanded(key) : selectConnection(conn))}
+        >
+          {open ? <ChevronDown /> : <ChevronRight />}
+        </Button>
+        <button
+          type="button"
+          className={cn(row, 'min-w-0 flex-1 px-0 font-medium', active && 'font-semibold')}
+          title={conn.name}
+          onClick={() => selectConnection(conn)}
+        >
+          <KindIcon kind={conn.kind} />
+          <span className="truncate">{label}</span>
+          {conn.readOnly && <Lock className="size-3 shrink-0" aria-label="read-only" />}
           <StatusDot connId={conn.id} />
-        </span>
+        </button>
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+          title="Edit connection"
+          aria-label={`Edit ${conn.name}`}
+          onClick={() => onEdit(conn)}
+        >
+          <Pencil />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          title="New query"
+          aria-label={`New query in ${conn.name}`}
+          onClick={() => newTab(conn)}
+        >
+          <Plus />
+        </Button>
       </div>
-      {open && (
-        <div>
-          {(!tree || tree.loading) && (
-            <p className="py-1 text-xs text-muted-foreground" style={{ paddingLeft: 30 + pad }}>
-              Loading…
-            </p>
-          )}
-          {tree?.error && (
-            <div className="py-1 pr-2 text-xs" style={{ paddingLeft: 30 + pad }}>
-              <p className="whitespace-pre-wrap text-destructive">{tree.error}</p>
-              <Button size="xs" variant="outline" className="mt-1" onClick={() => loadTree(conn)}>
-                Retry
-              </Button>
-            </div>
-          )}
-          {tree?.nodes && (
-            <>
-              {tree.nodes.map((g) => (
-                <GroupNode key={g.name} conn={conn} group={g} pad={pad} />
-              ))}
+      {open &&
+        queries.map((t) => {
+          const dirty = Object.values(t.pending).some((p) => pendingCount(p) > 0)
+          const label = queryTitle(t)
+          const close = () => {
+            if (!t.running && (!dirty || confirm('Discard unsaved changes in the results?'))) closeTab(t.id)
+          }
+          return (
+            <div
+              key={t.id}
+              className={cn(
+                'group my-1 flex items-center rounded-xl pr-1 pl-2 text-[13px]',
+                selected === t.id
+                  ? 'bg-highlight font-semibold text-highlight-foreground'
+                  : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+              )}
+            >
               <button
                 type="button"
-                className="flex items-center gap-1 py-1 text-[11px] text-muted-foreground hover:text-foreground"
-                style={{ paddingLeft: 30 + pad }}
-                onClick={() => loadTree(conn)}
+                aria-current={selected === t.id ? 'page' : undefined}
+                title={t.text.slice(0, 500) || label}
+                className="flex h-9 min-w-0 flex-1 items-center gap-2 px-2"
+                onClick={() => activateTab(t.id)}
+                onDoubleClick={() => document.querySelector<HTMLInputElement>('#query-name')?.select()}
+                onAuxClick={(e) => {
+                  if (e.button === 1) close()
+                }}
               >
-                <RefreshCw className="size-3" /> Refresh
+                <FileCode2 className="size-3.5 shrink-0" />
+                <span className="truncate">{label}</span>
+                {t.db && <span className="ml-auto max-w-20 truncate text-[10px]">{t.db}</span>}
+                {(dirty || t.running) && (
+                  <span
+                    className={cn('size-1.5 shrink-0 rounded-full bg-current', t.running && 'animate-pulse')}
+                    title={t.running ? 'Running' : 'Unsaved changes'}
+                  />
+                )}
               </button>
-            </>
-          )}
-        </div>
-      )}
+              <Button
+                size="icon-xs"
+                variant="ghost"
+                className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                disabled={t.running}
+                aria-label={`Close ${label}`}
+                onClick={close}
+              >
+                <X />
+              </Button>
+            </div>
+          )
+        })}
     </div>
   )
 }
 
-function GroupNode({ conn, group, pad }: { conn: Conn; group: TreeNode; pad: number }) {
+export function Explorer({ conn }: { conn: Conn }) {
+  const tree = useApp((s) => s.trees[conn.id])
+  const [filter, setFilter] = useState('')
+  const term = filter.trim().toLowerCase()
+  useEffect(() => {
+    if (!tree) void loadTree(conn)
+  }, [tree, conn])
+  const activeObject = useApp((s) => s.activeObject)
+
+  // Keep the selected object in view, also when ⌘K picked it.
+  useEffect(() => {
+    if (!activeObject) return
+    if (!document.querySelector(`[data-tree-key="${CSS.escape(activeObject)}"]`)) setFilter('')
+    const t = setTimeout(() => {
+      document.querySelector(`[data-tree-key="${CSS.escape(activeObject)}"]`)?.scrollIntoView({ block: 'nearest' })
+    })
+    return () => clearTimeout(t)
+  }, [activeObject])
+
+  const groups = term
+    ? tree?.nodes
+        ?.map((g) => ({ ...g, children: g.children?.filter((n) => n.name.toLowerCase().includes(term)) }))
+        .filter((g) => g.children?.length)
+    : tree?.nodes
+  return (
+    <aside
+      aria-label="Schema"
+      className="flex h-full w-60 shrink-0 flex-col gap-2 rounded-[19px] bg-card p-3 shadow-xs max-[1180px]:absolute max-[1180px]:right-0 max-[1180px]:z-20 max-[1180px]:shadow-xl"
+    >
+      <div className="flex items-center gap-1 pl-2">
+        <span className="flex-1 truncate font-display text-lg font-semibold" title={conn.name}>
+          Schema
+        </span>
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          aria-label="Refresh schema"
+          disabled={tree?.loading}
+          onClick={() => loadTree(conn)}
+        >
+          <RefreshCw />
+        </Button>
+        <Button variant="ghost" size="icon-xs" aria-label="Close schema" onClick={() => showExplorer(false)}>
+          <X />
+        </Button>
+      </div>
+      <Input
+        value={filter}
+        onChange={(e) => setFilter(e.target.value)}
+        placeholder="Filter objects…"
+        aria-label="Filter objects"
+        className="h-9 rounded-xl border-transparent bg-muted text-xs shadow-none md:text-xs dark:bg-muted"
+      />
+      <div className="min-h-0 flex-1 overflow-auto text-xs text-muted-foreground">
+        {tree?.loading && <p>Loading…</p>}
+        {tree?.error && <p className="whitespace-pre-wrap break-words text-destructive">{tree.error}</p>}
+        {groups?.length === 0 && <p className="p-2">{term ? 'No matching objects' : 'No objects'}</p>}
+        {groups?.map((group) => (
+          <GroupNode key={group.name} conn={conn} group={group} filtering={!!term} />
+        ))}
+      </div>
+      <p className="text-center text-[11px] text-muted-foreground">Double-click to open a query</p>
+    </aside>
+  )
+}
+
+function GroupNode({ conn, group, filtering }: { conn: Conn; group: TreeNode; filtering: boolean }) {
   const key = `g:${conn.id}:${group.name}`
-  const open = useApp((s) => s.expanded.includes(key))
+  const open = useApp((s) => s.expanded.includes(key)) || filtering
   const activeObject = useApp((s) => s.activeObject)
   const children = group.children ?? []
 
@@ -308,12 +401,10 @@ function GroupNode({ conn, group, pad }: { conn: Conn; group: TreeNode; pad: num
       <button
         type="button"
         className={cn(row, 'text-muted-foreground hover:text-foreground')}
-        style={{ paddingLeft: 24 + pad }}
+        style={{ paddingLeft: 8 }}
         aria-expanded={open}
-        onClick={() => {
-          toggleExpanded(key)
-          if (hasDbSelect(conn) && activeConn()?.id === conn.id) setDatabase(group.name)
-        }}
+        disabled={filtering}
+        onClick={() => toggleExpanded(key)}
       >
         {open ? <ChevronDown className="size-3 shrink-0" /> : <ChevronRight className="size-3 shrink-0" />}
         <span className="truncate">{group.name}</span>
@@ -324,26 +415,74 @@ function GroupNode({ conn, group, pad }: { conn: Conn; group: TreeNode; pad: num
           const ckey = objectKey(conn, group.name, child.name)
           const on = activeObject === ckey
           return (
-            <button
-              key={ckey}
-              type="button"
-              data-tree-key={ckey}
-              title="Click to describe, double-click to query"
-              className={cn(
-                row,
-                on
-                  ? 'bg-highlight font-semibold text-highlight-foreground hover:bg-highlight'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
-              style={{ paddingLeft: 40 + pad }}
-              onClick={() => revealObject(conn, group, child)}
-              onDoubleClick={() => queryObject(conn, child)}
-            >
-              <KindIcon kind={child.kind} active={on} />
-              <span className="truncate">{child.name}</span>
-            </button>
+            <div key={ckey}>
+              <button
+                type="button"
+                data-tree-key={ckey}
+                aria-expanded={on}
+                title="Click to inspect, double-click to open a new query"
+                className={cn(
+                  row,
+                  on
+                    ? 'bg-accent font-semibold text-accent-foreground hover:bg-accent'
+                    : 'text-muted-foreground hover:text-foreground',
+                )}
+                style={{ paddingLeft: 10 }}
+                onClick={() => (on ? setActiveObject(null) : revealObject(conn, group, child))}
+                onDoubleClick={() => {
+                  setActiveObject(ckey)
+                  queryObject(conn, group, child)
+                }}
+              >
+                <KindIcon kind={child.kind} active={on} />
+                <span className="truncate">{child.name}</span>
+              </button>
+              {on && <ObjectDetails conn={conn} node={child} />}
+            </div>
           )
         })}
+    </div>
+  )
+}
+
+function ObjectDetails({ conn, node }: { conn: Conn; node: TreeNode }) {
+  const input = { id: conn.id, object: node.object ?? node.name, database: node.database ?? '' }
+  const q = useQuery({ queryKey: ['describe', input], queryFn: () => api.connections.describe(input) })
+  if (q.error) return <p className="break-words px-2 text-destructive">{q.error.message}</p>
+  if (!q.data) return <p className="p-2">Loading…</p>
+  return (
+    <div className="my-1 ml-4 max-h-60 overflow-auto border-l bg-card py-1 pl-3">
+      {q.data.results.map((result, i) => (
+        <section key={result.title ?? String(i)} className="mb-2 last:mb-0">
+          <p className="font-medium text-foreground">{result.title}</p>
+          {result.error || result.message}
+          <table className="min-w-full text-left text-[11px]">
+            <thead>
+              <tr>
+                {result.columns.map((c) => (
+                  <th key={c.name} className="pr-3 font-medium">
+                    {c.name}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {result.rows.map((values, index) => (
+                <tr key={index}>
+                  {result.columns.map((c, j) => (
+                    <td
+                      key={c.name}
+                      className="whitespace-nowrap py-1 pr-3 first:text-foreground last:text-right last:font-mono"
+                    >
+                      {String(values[j] ?? '')}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      ))}
     </div>
   )
 }

@@ -2,7 +2,7 @@ import { cn } from 'cn'
 import { Dialog as DialogPrimitive } from 'radix-ui'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Conn, TreeNode } from '@/lib/api'
-import { activeConn, openDialog, selectConnection, useApp } from '@/lib/state'
+import { activateTab, activeConn, openDialog, queryTitle, selectConnection, useApp } from '@/lib/state'
 import { currentTheme, setTheme } from '@/lib/theme'
 import { KindIcon, revealObject } from './sidebar'
 
@@ -31,14 +31,17 @@ export function CommandPalette({
   onNewConnection: () => void
 }) {
   const conns = useApp((s) => s.conns)
+  const tabs = useApp((s) => s.tabs)
+  const current = useApp(activeConn)
   const trees = useApp((s) => s.trees)
   const [query, setQuery] = useState('')
   const [index, setIndex] = useState(0)
   const list = useRef<HTMLDivElement>(null)
 
   const items = useMemo(() => {
+    if (!open) return []
     const out: Item[] = []
-    const conn = activeConn()
+    const conn = current
     const commands: Item[] = [
       { key: 'cmd:new', label: 'New connection', hint: 'Command', text: 'new connection add', run: onNewConnection },
       {
@@ -66,6 +69,18 @@ export function CommandPalette({
           run: () => openDialog('transfer'),
         })
     }
+    for (const t of tabs) {
+      const c = conns.find((c) => c.id === t.connId)
+      if (!c) continue
+      const label = queryTitle(t)
+      out.push({
+        key: `q:${t.id}`,
+        label,
+        hint: `Query · ${c.name}`,
+        text: `${label} ${t.text} ${c.name} ${t.db}`.toLowerCase(),
+        run: () => activateTab(t.id),
+      })
+    }
     for (const c of conns) {
       out.push({
         key: `c:${c.id}`,
@@ -85,7 +100,7 @@ export function CommandPalette({
       }
     }
     return [...commands.map((x) => ({ ...x, text: `${x.label} ${x.text}`.toLowerCase() })), ...out]
-  }, [conns, trees, onNewConnection])
+  }, [open, conns, trees, onNewConnection, tabs, current])
 
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
   const shown = (words.length ? items.filter((x) => matches(x, words)) : items).slice(0, 60)
@@ -119,7 +134,7 @@ export function CommandPalette({
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Jump to a table, connection or command"
+            placeholder="Find queries, tables or commands"
             aria-label="Jump to"
             className="h-12 border-b bg-transparent px-4 text-sm outline-none placeholder:text-muted-foreground"
             onKeyDown={(e) => {

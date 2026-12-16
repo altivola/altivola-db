@@ -12,6 +12,7 @@ import {
   type Result,
   sampleQuery,
   sqliteURL,
+  suggestTitle,
 } from '@app/core'
 import { ORPCError } from '@orpc/server'
 import { z } from 'zod'
@@ -126,11 +127,12 @@ const connections = {
     .input(
       s.connId.extend({
         query: z.string(),
+        title: z.string().trim().max(96).optional(),
         database: z.string().default(''),
         limit: z.number().int().default(defaultLimit),
       }),
     )
-    .output(s.results)
+    .output(s.results.extend({ title: z.string() }))
     .handler(async ({ context, input, signal }) => {
       const { conn, driver } = await openConn(context, input.id)
       const limit = Math.min(input.limit > 0 ? input.limit : defaultLimit, maxLimit)
@@ -143,7 +145,9 @@ const connections = {
       } catch (e) {
         error = errorMessage(e)
       }
+      const title = await suggestTitle(conn.kind, input.query)
       context.store.addHistory({
+        title: input.title || title,
         connId: conn.id,
         ...(input.database ? { database: input.database } : {}),
         query: input.query,
@@ -153,7 +157,7 @@ const connections = {
         ...(error ? { error } : {}),
       })
       if (!results.length && error) throw new ORPCError('BAD_GATEWAY', { message: error })
-      return { results }
+      return { results, title }
     }),
 
   explain: pub

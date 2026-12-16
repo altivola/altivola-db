@@ -638,6 +638,10 @@
                   "query": {
                     "type": "string"
                   },
+                  "title": {
+                    "type": "string",
+                    "maxLength": 96
+                  },
                   "database": {
                     "type": "string",
                     "default": ""
@@ -772,10 +776,14 @@
                           "ms"
                         ]
                       }
+                    },
+                    "title": {
+                      "type": "string"
                     }
                   },
                   "required": [
-                    "results"
+                    "results",
+                    "title"
                   ]
                 }
               }
@@ -1514,6 +1522,9 @@
                   "items": {
                     "type": "object",
                     "properties": {
+                      "title": {
+                        "type": "string"
+                      },
                       "connId": {
                         "type": "string"
                       },

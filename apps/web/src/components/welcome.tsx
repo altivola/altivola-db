@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { api, message } from '@/lib/api'
-import { loadConnections, loadTree, newTab, runQuery, toggleExpanded } from '@/lib/state'
+import { loadConnections, newTab, runQuery } from '@/lib/state'
 
 /** What the workspace shows before there is a single connection: a way in, or a sample to look around first. */
 export function Welcome({ onAdd }: { onAdd: () => void }) {
@@ -15,8 +15,6 @@ export function Welcome({ onAdd }: { onAdd: () => void }) {
       const { connection, query } = await api.connections.sample()
       await loadConnections()
       const tab = newTab(connection, query)
-      toggleExpanded(`c:${connection.id}`, true)
-      void loadTree(connection)
       void runQuery(tab, query)
     } catch (e) {
       toast.error(message(e))
@@ -27,7 +25,7 @@ export function Welcome({ onAdd }: { onAdd: () => void }) {
 
   return (
     <div className="grid h-full place-items-center p-6">
-      <div className="w-full max-w-md rounded-xl border bg-card p-8 text-center shadow-xs">
+      <div className="w-full max-w-md rounded-2xl border bg-card shadow-xs p-8 text-center">
         <img src="/pichy.webp" alt="" aria-hidden width="200" height="324" className="mx-auto h-24 w-auto" />
         <h1 className="mt-5 text-xl font-semibold">Welcome to Pichy DB</h1>
         <p className="mt-2 text-sm text-muted-foreground">

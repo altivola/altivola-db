@@ -8,7 +8,7 @@ export function ThemeToggle() {
 
   return (
     <Button
-      variant="outline"
+      variant="ghost"
       size="icon-sm"
       aria-label={`Switch to ${next} mode`}
       title={`Switch to ${next} mode`}

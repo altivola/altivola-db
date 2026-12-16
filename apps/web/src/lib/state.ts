@@ -6,6 +6,7 @@
 
 import { toast } from 'sonner'
 import { create } from 'zustand'
+import { captureRun, type Run } from './analysis'
 import { api, type Cell, type Conn, message, type Result, type TreeNode } from './api'
 import { storage } from './storage'
 
@@ -22,10 +23,13 @@ export type QTab = {
   connId: string
   db: string
   text: string
+  title?: string
+  autoTitle?: string
   used?: number
   results: Result[]
   rtab: number
   totalMs?: number
+  runs?: Run[]
   lastQuery?: string
   running?: boolean
   pending: Record<number, Pending>
@@ -33,7 +37,7 @@ export type QTab = {
 
 type TreeState = { loading?: boolean; nodes?: TreeNode[]; error?: string }
 
-type SavedTab = Pick<QTab, 'id' | 'connId' | 'db' | 'text' | 'used'>
+type SavedTab = Pick<QTab, 'id' | 'connId' | 'db' | 'text' | 'title' | 'autoTitle' | 'used'>
 
 type State = {
   conns: Conn[]
@@ -44,6 +48,7 @@ type State = {
   collapsed: string[]
   tabs: QTab[]
   active: string | null
+  explorer: boolean
   activeObject: string | null
   dialog: 'history' | 'transfer' | null
   limit: number
@@ -58,6 +63,7 @@ export const useApp = create<State>(() => ({
   collapsed: storage.get<string[]>('collapsed', []),
   tabs: storage.get<SavedTab[]>('qtabs', []).map((t) => ({ ...t, results: [], rtab: 0, pending: {} })),
   active: storage.get<string | null>('qtab', null),
+  explorer: storage.get('explorer', window.innerWidth >= 1180),
   activeObject: null,
   dialog: null,
   limit: storage.get('limit', 500),
@@ -71,7 +77,7 @@ function saveTabs() {
   const { tabs, active } = get()
   storage.set(
     'qtabs',
-    tabs.map(({ id, connId, db, text, used }) => ({ id, connId, db, text, used })),
+    tabs.map(({ id, connId, db, text, title, autoTitle, used }) => ({ id, connId, db, text, title, autoTitle, used })),
   )
   storage.set('qtab', active)
 }
@@ -94,7 +100,8 @@ export function updateTab(id: string, patch: Partial<QTab> | ((t: QTab) => Parti
   set((s) => ({
     tabs: s.tabs.map((t) => (t.id === id ? { ...t, ...(typeof patch === 'function' ? patch(t) : patch) } : t)),
   }))
-  if (typeof patch === 'function' || 'text' in patch || 'db' in patch) saveTabs()
+  if (typeof patch === 'function' || 'text' in patch || 'title' in patch || 'autoTitle' in patch || 'db' in patch)
+    saveTabs()
 }
 
 export async function loadConnections() {
@@ -144,6 +151,24 @@ export function toggleFolder(key: string) {
   })
 }
 
+export function queryTitle(tab: QTab) {
+  return (
+    tab.title?.trim() ||
+    tab.autoTitle ||
+    tab.text
+      .trim()
+      .split(/\r?\n/, 1)[0]
+      ?.replace(/^(--|\/\/)\s*/, '')
+      .slice(0, 96) ||
+    'New query'
+  )
+}
+
+export function showExplorer(explorer: boolean) {
+  storage.set('explorer', explorer)
+  set({ explorer })
+}
+
 export function activateTab(id: string) {
   const tab = get().tabs.find((t) => t.id === id)
   if (!tab) return
@@ -153,13 +178,14 @@ export function activateTab(id: string) {
   if (c && !get().trees[c.id]) void loadTree(c)
 }
 
-export function newTab(conn: Conn, text = '') {
+export function newTab(conn: Conn, text = '', database?: string, title?: string) {
   const cur = activeTab()
   const tab: QTab = {
     id: tabId(),
     connId: conn.id,
-    db: cur && cur.connId === conn.id ? cur.db : '',
+    db: database ?? (cur && cur.connId === conn.id ? cur.db : ''),
     text,
+    title,
     results: [],
     rtab: 0,
     pending: {},
@@ -167,6 +193,8 @@ export function newTab(conn: Conn, text = '') {
   }
   set((s) => ({ tabs: [...s.tabs, tab], active: tab.id }))
   saveTabs()
+  toggleExpanded(`c:${conn.id}`, true)
+  if (!get().trees[conn.id]) void loadTree(conn)
   return tab
 }
 
@@ -175,7 +203,9 @@ export function closeTab(id: string) {
     const i = s.tabs.findIndex((t) => t.id === id)
     if (i < 0) return {}
     const tabs = s.tabs.filter((t) => t.id !== id)
-    const active = s.active === id ? (tabs[i]?.id ?? tabs[i - 1]?.id ?? null) : s.active
+    const sameConnection = tabs.filter((t) => t.connId === s.tabs[i]?.connId)
+    const recent = sameConnection.sort((a, b) => (b.used ?? 0) - (a.used ?? 0))[0]
+    const active = s.active === id ? (recent?.id ?? tabs[i]?.id ?? tabs[i - 1]?.id ?? null) : s.active
     return { tabs, active }
   })
   saveTabs()
@@ -229,9 +259,6 @@ export function showResults(tabId: string, results: Result[], totalMs?: number, 
 
 const running = new Map<string, AbortController>()
 
-/** Bumped by every describe and query, so a late describe reply knows it is stale. */
-let describeSeq = 0
-
 export function cancelRun(tabId: string) {
   running.get(tabId)?.abort()
 }
@@ -250,8 +277,6 @@ export async function runQuery(
   }
   const dirty = Object.values(tab.pending).some((p) => pendingCount(p) > 0)
   if (dirty && !keepPending && !confirm('Discard the unsaved changes in the results?')) return
-  // A describe still on its way (from the first click of a double-click) must not replace these results.
-  describeSeq++
   const ctrl = new AbortController()
   running.set(tab.id, ctrl)
   updateTab(tab.id, { running: true })
@@ -263,10 +288,12 @@ export async function runQuery(
       results = (await api.connections.explain({ id: conn.id, query, database, analyze }, { signal: ctrl.signal }))
         .results
     } else {
-      results = (
-        await api.connections.query({ id: conn.id, query, database, limit: get().limit }, { signal: ctrl.signal })
-      ).results
-      updateTab(tab.id, { lastQuery: query })
+      const response = await api.connections.query(
+        { id: conn.id, query, database, limit: get().limit, title: tab.title?.trim().slice(0, 96) },
+        { signal: ctrl.signal },
+      )
+      results = response.results
+      updateTab(tab.id, { lastQuery: query, autoTitle: response.title })
     }
   } catch (e) {
     results = [
@@ -284,25 +311,12 @@ export async function runQuery(
     running.delete(tab.id)
     updateTab(tab.id, { running: false })
   }
-  showResults(tab.id, results, Math.round(performance.now() - start))
-}
-
-export async function describeObject(conn: Conn, node: TreeNode) {
-  const tab = activeTab()
-  if (!tab) return
-  const seq = ++describeSeq
-  try {
-    const { results } = await api.connections.describe({
-      id: conn.id,
-      object: node.object ?? node.name,
-      database: node.database ?? '',
-    })
-    if (seq === describeSeq) showResults(tab.id, results, undefined, 0)
-  } catch (e) {
-    if (seq === describeSeq) {
-      showResults(tab.id, [{ error: message(e), columns: [], rows: [], affected: 0, truncated: false, ms: 0 }])
-    }
-  }
+  const ms = Math.round(performance.now() - start)
+  const previous = get().tabs.find((t) => t.id === tab.id)?.runs ?? []
+  showResults(tab.id, results, ms)
+  updateTab(tab.id, {
+    runs: captureRun(previous, query, database, explain ? (analyze ? 'Analyze' : 'Explain') : 'Query', ms, results),
+  })
 }
 
 export function setActiveObject(key: string | null) {

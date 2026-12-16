@@ -1,6 +1,6 @@
 /*
  * Pinguin Charming brand tokens (15 Dec 2026), from the Pichy penguin:
- * snow #f6f9fb, ink navy #1d2440 and ice #bfe3f2. No yellow, no cream. Dark mode stays near black (the user
+ * snow #ecf3f6, ink navy #1d2440 and ice #bfe6f6. No yellow, no cream. Dark mode stays near black (the user
  * prefers it for a dense tool over the night navy used on the website), with ice accents.
  * Ice is a fill behind ink text, never text on paper or white.
  * Names follow shadcn/ui so its components pick these up directly.
@@ -9,7 +9,7 @@
 :root {
   --radius: 0.625rem;
 
-  --background: #f6f9fb;
+  --background: #ecf3f6;
   --foreground: #1d2440;
   --card: #ffffff;
   --card-foreground: #1d2440;
@@ -30,32 +30,32 @@
   --input: #c5d1da;
   --ring: #5aa9cf;
 
-  --highlight: #bfe3f2;
+  --highlight: #bfe6f6;
   --highlight-foreground: #1d2440;
 }
 
 .dark {
-  --background: #0a0a0a;
-  --foreground: #ededed;
-  --card: #111111;
-  --card-foreground: #ededed;
+  --background: #101011;
+  --foreground: #f5f5f6;
+  --card: #19191b;
+  --card-foreground: #f5f5f6;
   --popover: #141414;
-  --popover-foreground: #ededed;
+  --popover-foreground: #f5f5f6;
 
-  --primary: #bfe3f2;
+  --primary: #bfe6f6;
   --primary-foreground: #1d2440;
-  --secondary: #1a1a1a;
-  --secondary-foreground: #ededed;
-  --muted: #1a1a1a;
-  --muted-foreground: #8f8f8f;
-  --accent: #222222;
-  --accent-foreground: #ffffff;
+  --secondary: #212124;
+  --secondary-foreground: #f5f5f6;
+  --muted: #212124;
+  --muted-foreground: #a3a4ad;
+  --accent: #22353d;
+  --accent-foreground: #bfe6f6;
   --destructive: #f97066;
 
-  --border: #222222;
+  --border: #29292d;
   --input: #2a2a2a;
-  --ring: #bfe3f2;
+  --ring: #bfe6f6;
 
-  --highlight: #bfe3f2;
+  --highlight: #bfe6f6;
   --highlight-foreground: #1d2440;
 }

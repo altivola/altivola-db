@@ -59,6 +59,7 @@ export const editOp = z.object({
 })
 
 export const historyEntry = z.object({
+  title: z.string().optional(),
   connId: z.string(),
   database: z.string().optional(),
   query: z.string(),

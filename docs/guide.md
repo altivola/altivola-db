@@ -8,7 +8,7 @@ Everything about Pichy DB (formerly altivola-db) in one page. For the short vers
   optional read-only flag. A name like `team/dev/app` puts the connection in a `team` folder in the sidebar.
 - **Object tree**: schemas, tables and views (SQL), databases and collections (MongoDB), databases and keys (Redis),
   with a filter.
-- **Query tabs**: as many consoles as you like, each on its own connection (and MongoDB or Redis database), kept between
+- **Queries** live under each connection in the left sidebar. Each keeps its own editor and database between
   sessions, with autocomplete for keywords, snippets (`sel` + Tab gives `select * from`), tables, columns (also after
   an alias, `c.`), Mongo collections, methods, fields and operators, and Redis commands.
 - **Results grid**: typed column headers, sort by column, NULLs marked, JSON view for documents, copy as CSV or JSON.
@@ -92,6 +92,34 @@ MongoDB dumps made by slimdb (`.mongo.gz`) import too.
 - Postgres `sslmode` works like it does in `psql`: `require` encrypts without checking the certificate.
 
 ## Running queries
+
+Pichy DB names a query locally when you run it. It uses a leading comment like `-- Monthly revenue`
+or a short description of the SQL. Unsupported statements fall back to a preview of the first line.
+Double-click a sidebar query to rename it. A manual name stays until you clear it.
+Use **Schema** on the right to look up columns without losing your current results.
+
+Agents can pass an optional `title` (up to 96 characters) to the MCP `query` tool.
+The title appears in **History**. Click an MCP entry to open its SQL and title in a separate editor without running it.
+
+The results grid shows bars on the first suitable numeric column. Click the chart icon on another
+column to move the bars, or click the active icon to hide them. Bars compare the rows returned by
+your query. Negative values extend to the left of zero. Editing and exporting use the original values.
+Click a column name to cycle through ascending, descending and original order.
+
+Drag across cells or Shift-click the opposite corner to see a selection summary. Use Ctrl/Cmd + C
+to copy the range. Hover a column heading to pin it to the left. **Chart** previews the first 40
+returned rows in query order. **Insights** shows nulls, distinct values and distributions.
+Both use the returned data before any pending edits.
+
+Each open query has its own **Runs** timeline. Select a run to view its executed text and results,
+or use **Restore query** to put that text and database selection back in the editor without executing.
+**Compare** starts with the previous run. Pick another baseline with **From**. Rows match by a unique
+primary key or ID when available. Choose a different unique column under **Match by** or use entire
+rows to ignore ordering while counting duplicates. A changed value needs a stable matching key.
+
+The timeline keeps the last 10 runs in memory per open query. Reloading or closing the query clears it.
+Each run keeps up to 16 results, 128 columns and 500 rows per result, subject to a shared size limit.
+The dialog flags partial results. Connection history remains separate.
 
 | Shortcut                  | Action                                                                                   |
 | ------------------------- | ---------------------------------------------------------------------------------------- |

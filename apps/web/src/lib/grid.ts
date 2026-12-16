@@ -199,3 +199,54 @@ export async function copyText(text: string): Promise<boolean> {
     return false
   }
 }
+
+// Only compare real measurements. SQLite expressions can return numeric strings
+// without a declared type. Reject padded codes, non-finite values and mixed data.
+export function barScale(r: Result, ci: number) {
+  const col = r.columns[ci]
+  if (
+    !col ||
+    r.rows.length < 2 ||
+    /(^|[_. ])(id|uuid|key|code|zip|phone|year|postcode|oid)$/i.test(col.name) ||
+    /(?:Id|ID)$/.test(col.name) ||
+    r.edit?.key.includes(r.edit.columns[ci] ?? '') ||
+    (col.type && !numericTypes.has(col.type.toLowerCase().split('(')[0] ?? ''))
+  )
+    return null
+  let min = Infinity,
+    max = -Infinity
+  for (const row of r.rows) {
+    const value = row[ci]
+    if (value == null) continue
+    if (
+      typeof value !== 'number' &&
+      (typeof value !== 'string' || value.length > 100 || !/^[+-]?(?:0|[1-9]\d*)(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(value))
+    )
+      return null
+    const n = Number(value)
+    if (!Number.isFinite(n) || Math.abs(n) > Number.MAX_SAFE_INTEGER) return null
+    min = Math.min(n, min)
+    max = Math.max(n, max)
+  }
+  if (min >= max) return null
+  const low = Math.min(0, min),
+    high = Math.max(0, max)
+  const zero = (Math.abs(low) / (high - low)) * 100
+  return {
+    low,
+    high,
+    zero,
+    segment(n: number) {
+      const end = ((n - low) / (high - low)) * 100
+      return { left: Math.min(zero, end), width: Math.abs(end - zero) }
+    },
+  }
+}
+
+// Group the integer part without rounding decimal strings returned by SQL.
+export function displayNumber(text: string) {
+  const [integer, fraction] = text.split('.')
+  if (!integer || !/^[+-]?\d+(?:\.\d+)?$/.test(text)) return text
+  const grouped = integer.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+  return fraction === undefined ? grouped : `${grouped}.${fraction}`
+}

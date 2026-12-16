@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { api, type Conn, message } from '@/lib/api'
+import { newTab } from '@/lib/state'
 import { appendToEditor } from './editor'
 
 export function HistoryDialog({ conn, onClose }: { conn: Conn; onClose: () => void }) {
@@ -11,7 +12,7 @@ export function HistoryDialog({ conn, onClose }: { conn: Conn; onClose: () => vo
         <DialogHeader>
           <DialogTitle>History of {conn.name}</DialogTitle>
           <DialogDescription>
-            Click an entry to put it back in the editor. Entries from AI agents are marked mcp.
+            Click to append a query. MCP entries open in a new query without running.
           </DialogDescription>
         </DialogHeader>
         <div className="max-h-[65vh] overflow-auto">
@@ -25,7 +26,8 @@ export function HistoryDialog({ conn, onClose }: { conn: Conn; onClose: () => vo
               className="block w-full border-b px-2 py-2 text-left hover:bg-muted"
               onClick={() => {
                 onClose()
-                appendToEditor(h.query.trim())
+                if (h.source === 'mcp') newTab(conn, h.query, h.database ?? '', h.title)
+                else appendToEditor(h.query.trim())
               }}
             >
               <div className="mb-1 flex gap-3 text-xs text-muted-foreground">
@@ -39,6 +41,7 @@ export function HistoryDialog({ conn, onClose }: { conn: Conn; onClose: () => vo
                   </span>
                 )}
               </div>
+              {h.title && <div className="mb-1 truncate text-sm font-medium">{h.title}</div>}
               <pre className="line-clamp-4 whitespace-pre-wrap font-mono text-xs">{h.query}</pre>
             </button>
           ))}

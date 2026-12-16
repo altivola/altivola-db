@@ -106,6 +106,39 @@ describe('web server', () => {
 })
 
 describe('mcp', () => {
+  it('shares optional MCP titles and generated SQL titles with the UI through history', async () => {
+    const { call, store, dbs } = setup()
+    const sample = await call('/api/connections/sample', { method: 'POST' })
+    const {
+      connection: { id },
+    } = (await sample.json()) as { connection: { id: string } }
+    const client = new Client({ name: 'test', version: '1' })
+    const [a, b] = InMemoryTransport.createLinkedPair()
+    await createMcpServer(store, dbs, 'test').connect(a)
+    await client.connect(b)
+    try {
+      const query = 'select * from books limit 1'
+      for (const title of ['Library overview', undefined]) {
+        const res = await client.callTool({ name: 'query', arguments: { connection: id, query, title } })
+        expect(res.isError).not.toBe(true)
+      }
+      const result = await call(`/api/connections/${id}/query`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ query, title: 'My favorites' }),
+      })
+      expect(await result.json()).toMatchObject({ title: 'Browse books' })
+      const history = await call(`/api/history?conn=${id}`)
+      expect(await history.json()).toMatchObject([
+        { title: 'My favorites', source: 'ui', query },
+        { title: 'Browse books', source: 'mcp', query },
+        { title: 'Library overview', source: 'mcp', query },
+      ])
+    } finally {
+      await client.close()
+    }
+  })
+
   it('lists connections without their URLs', async () => {
     const { store, dbs } = setup()
     store.save({ name: 'a', url: 'postgres://u:secret@localhost/app', readOnly: true })

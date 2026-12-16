@@ -5,6 +5,9 @@ Pichy DB (formerly altivola-db) by Pinguin Charming. Since v0.4.1 the macOS app 
 A light database client that runs on your own computer. One app for **PostgreSQL**, **MySQL/MariaDB**, **SQLite**,
 **SQL Server**, **MongoDB**, **Redis** and **Cloudflare D1**, and **S3-compatible object storage**, plus an MCP server so AI agents can query your databases.
 
+Keep queries grouped by connection, compare recent runs, and inspect results with charts, column profiles and inline data bars.
+The [guide](docs/guide.md) covers query naming, shortcuts and how long run previews stay in memory.
+
 ![Pichy DB with a query and its results on the sample library](docs/screenshot.png)
 
 ## Download
@@ -14,7 +17,7 @@ A light database client that runs on your own computer. One app for **PostgreSQL
 | **macOS** (Apple Silicon) | [**altivola-db-macos-arm64.dmg**](https://github.com/pinguincharming/pichy-db/releases/latest/download/altivola-db-macos-arm64.dmg)             |
 | **Windows** (x64)         | [**altivola-db-windows-x64-setup.exe**](https://github.com/pinguincharming/pichy-db/releases/latest/download/altivola-db-windows-x64-setup.exe) |
 
-The apps are not signed yet, so the first open needs one extra step:
+The Mac app is ad hoc signed without Apple notarization. The Windows installer is unsigned. On first launch:
 
 - **macOS:** drag the app to Applications, then right-click it and pick **Open**.
 - **Windows:** if SmartScreen warns, click **More info**, then **Run anyway**.

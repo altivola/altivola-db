@@ -84,6 +84,7 @@ export type Conn = {
 }
 
 export type HistoryEntry = {
+  title?: string
   connId: string
   database?: string
   query: string

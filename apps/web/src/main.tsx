@@ -1,18 +1,18 @@
 import '@/index.css'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { Search } from 'lucide-react'
+import { PanelLeft, PanelRight, Search } from 'lucide-react'
 import { StrictMode, useCallback, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { CommandPalette } from '@/components/command-palette'
 import { ConnDialog } from '@/components/conn-dialog'
-import { Sidebar } from '@/components/sidebar'
+import { Explorer, Sidebar } from '@/components/sidebar'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Workspace } from '@/components/workspace'
 import type { Conn } from '@/lib/api'
-import { loadConnections } from '@/lib/state'
+import { activeConn, loadConnections, showExplorer, useApp } from '@/lib/state'
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } } })
 
@@ -21,6 +21,9 @@ const mac = /Mac|iPhone|iPad/.test(navigator.platform)
 function App() {
   // undefined: closed, null: a new connection, Conn: editing that one.
   const [editing, setEditing] = useState<Conn | null | undefined>(undefined)
+  const conn = useApp(activeConn)
+  const explorer = useApp((s) => s.explorer)
+  const [queries, setQueries] = useState(true)
   const [palette, setPalette] = useState(false)
   const newConnection = useCallback(() => setEditing(null), [])
 
@@ -41,36 +44,61 @@ function App() {
 
   return (
     <div className="flex h-dvh flex-col">
-      <header className="flex items-center gap-3 border-b px-3 py-2">
+      <header className="flex items-center h-[72px] shrink-0 gap-3 px-5">
         <div className="flex flex-1 items-center gap-2.5">
-          <img src="/icon.png" alt="" aria-hidden className="size-6 rounded-md" />
-          <span className="font-display text-[15px] font-semibold">Pichy DB</span>
+          <img src="/maskot-melambai.webp" alt="" aria-hidden className="h-[50px] w-9 -rotate-6 object-contain" />
+          <span className="font-display text-[25px] font-semibold tracking-tight">Pichy DB</span>
         </div>
         <button
           type="button"
           onClick={() => setPalette(true)}
-          className="flex h-8 w-full max-w-[440px] items-center gap-2 rounded-lg border border-input bg-muted px-3 text-sm text-muted-foreground hover:text-foreground"
+          className="flex h-9 w-[36%] max-w-[470px] items-center gap-2 rounded-full border bg-card px-4 text-[13px] text-muted-foreground hover:text-foreground"
         >
           <Search className="size-3.5" />
-          <span className="truncate">Jump to a table, connection or command</span>
-          <kbd className="ml-auto rounded border border-input px-1.5 font-sans text-[11px]">
-            {mac ? '⌘K' : 'Ctrl K'}
-          </kbd>
+          <span className="truncate">Find queries, tables or commands</span>
+          <kbd className="ml-auto rounded-md bg-muted px-1.5 py-1 font-sans text-[11px]">{mac ? '⌘K' : 'Ctrl K'}</kbd>
         </button>
-        <div className="flex flex-1 justify-end">
+        <div className="flex flex-1 items-center justify-end gap-2">
+          <button
+            type="button"
+            title="Queries"
+            aria-label="Queries"
+            aria-expanded={queries}
+            onClick={() => setQueries(!queries)}
+            className="grid size-8 place-items-center rounded-lg hover:bg-muted aria-[expanded=false]:text-muted-foreground"
+          >
+            <PanelLeft className="size-4" />
+          </button>
+          {conn && (
+            <button
+              type="button"
+              aria-expanded={explorer}
+              onClick={() => showExplorer(!explorer)}
+              title="Schema"
+              aria-label="Schema"
+              className="grid size-8 place-items-center rounded-lg hover:bg-muted aria-[expanded=false]:text-muted-foreground"
+            >
+              <PanelRight className="size-4" />
+            </button>
+          )}
           <ThemeToggle />
         </div>
       </header>
-      <div className="min-h-0 flex-1">
-        <ResizablePanelGroup orientation="horizontal" id="altivola-db-layout">
-          <ResizablePanel defaultSize="270px" minSize="180px" maxSize="50%">
-            <Sidebar onAdd={newConnection} onEdit={(c) => setEditing(c)} />
-          </ResizablePanel>
-          <ResizableHandle />
-          <ResizablePanel minSize="40%">
-            <Workspace onAdd={newConnection} />
-          </ResizablePanel>
-        </ResizablePanelGroup>
+      <div className="relative mx-3.5 mb-3.5 flex min-h-0 flex-1 gap-3">
+        <div className="min-w-0 flex-1">
+          <ResizablePanelGroup orientation="horizontal" id="altivola-db-layout">
+            {queries && (
+              <ResizablePanel id="queries" defaultSize="226px" minSize="180px" maxSize="42%">
+                <Sidebar onAdd={newConnection} onEdit={(c) => setEditing(c)} />
+              </ResizablePanel>
+            )}
+            {queries && <ResizableHandle className="w-3! bg-transparent" />}
+            <ResizablePanel id="workspace" minSize="40%">
+              <Workspace onAdd={newConnection} />
+            </ResizablePanel>
+          </ResizablePanelGroup>
+        </div>
+        {conn && explorer && <Explorer key={conn.id} conn={conn} />}
       </div>
       <CommandPalette open={palette} onOpenChange={setPalette} onNewConnection={newConnection} />
       {editing !== undefined && <ConnDialog conn={editing ?? undefined} onClose={() => setEditing(undefined)} />}

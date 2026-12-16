@@ -66,13 +66,13 @@ const highlight = HighlightStyle.define([
 
 const theme = EditorView.theme({
   '&': { height: '100%', fontSize: '13px', backgroundColor: 'var(--card)', color: 'var(--foreground)' },
-  '.cm-scroller': { fontFamily: 'var(--font-mono)', lineHeight: '1.55' },
+  '.cm-scroller': { fontFamily: 'var(--font-mono)', lineHeight: '1.75' },
   '.cm-content': { caretColor: 'var(--foreground)', padding: '8px 0' },
   '.cm-gutters': {
     backgroundColor: 'var(--card)',
     color: 'var(--muted-foreground)',
     border: 'none',
-    paddingLeft: '6px',
+    paddingLeft: '10px',
   },
   '.cm-activeLine': { backgroundColor: 'color-mix(in oklab, var(--muted) 60%, transparent)' },
   '.cm-activeLineGutter': { backgroundColor: 'transparent', color: 'var(--foreground)' },
