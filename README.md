@@ -1,14 +1,14 @@
 # Pichy DB
 
-Pichy DB (formerly altivola-db) by Pinguin Charming. Since v0.4.1 the macOS app is called **Pichy DB**; the command, the Windows app and the download files still use `altivola-db`.
+Pichy DB is a free desktop database client for Apple Silicon Macs and Windows x64. It runs locally and includes an MCP server for AI agents.
 
-A light database client that runs on your own computer. One app for **PostgreSQL**, **MySQL/MariaDB**, **SQLite**,
-**SQL Server**, **MongoDB**, **Redis** and **Cloudflare D1**, and **S3-compatible object storage**, plus an MCP server so AI agents can query your databases.
+Open a query under its connection on the left. Check columns in **Schema** on the right while your SQL and results stay in view. Select cells for totals, pin a column or turn the results into a chart.
 
-Keep queries grouped by connection, compare recent runs, and inspect results with charts, column profiles and inline data bars.
-The [guide](docs/guide.md) covers query naming, shortcuts and how long run previews stay in memory.
+![Pichy DB showing orders by city with data bars, saved queries and the orders schema](docs/screenshot.png)
 
-![Pichy DB with a query and its results on the sample library](docs/screenshot.png)
+Use **Runs** to compare two results or restore earlier SQL without running it. The last ten runs stay in memory while the query is open. See the [guide](docs/guide.md#running-queries) for preview limits, query names and shortcuts.
+
+Connect to PostgreSQL, MySQL/MariaDB, SQLite, SQL Server, MongoDB, Redis and Cloudflare D1. You can also [browse S3-compatible storage](#connect-to-object-storage).
 
 ## Download
 
@@ -19,10 +19,12 @@ The [guide](docs/guide.md) covers query naming, shortcuts and how long run previ
 
 The Mac app is ad hoc signed without Apple notarization. The Windows installer is unsigned. On first launch:
 
-- **macOS:** drag the app to Applications, then right-click it and pick **Open**.
+- **macOS:** drag the app to Applications, then open it. If macOS blocks the app, verify the download source before allowing it in Privacy & Security.
 - **Windows:** if SmartScreen warns, click **More info**, then **Run anyway**.
 
-After that the app updates itself.
+On startup, the app checks for updates and asks before installing one. It verifies the update signature before installation.
+
+Pichy DB was previously called altivola-db. The CLI, Windows app, data folder and download filenames still use `altivola-db`.
 
 The first time you open it, **Try a sample database** adds a small SQLite library (authors, books, members and loans) with a query already running, so you can look around before connecting anything real.
 

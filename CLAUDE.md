@@ -10,7 +10,8 @@
 - Desktop app: `pnpm build`, then `pnpm --filter @app/desktop build:app` (needs Rust). The app copies the Node binary
   and `apps/api/dist` in as a sidecar and opens the server's page on 127.0.0.1:7791.
 - Release: push a tag `vX.Y.Z`. CI creates the GitHub release, then adds the macOS dmg, the Windows installer and the updater files
-  (`latest.json`) to it. The updater signing key lives in pinguincharming/secrets (`altivola-db/release.env`); never replace it, installed
+  (`latest.json`) to it. The Mac job checks the app signature and runs the bundled Node server with `version`.
+  CI promotes the release to latest after both desktop jobs pass and both updater signatures are present. The updater signing key lives in pinguincharming/secrets (`altivola-db/release.env`); never replace it, installed
   apps only trust that key. To test a desktop build without releasing, run `gh workflow run release.yml`; the
   bundles come back as workflow artifacts.
 

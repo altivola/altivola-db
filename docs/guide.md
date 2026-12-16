@@ -6,8 +6,8 @@ Everything about Pichy DB (formerly altivola-db) in one page. For the short vers
 
 - **Connections** for PostgreSQL, MySQL/MariaDB, SQLite, SQL Server, MongoDB, Redis and Cloudflare D1, saved locally, with an
   optional read-only flag. A name like `team/dev/app` puts the connection in a `team` folder in the sidebar.
-- **Object tree**: schemas, tables and views (SQL), databases and collections (MongoDB), databases and keys (Redis),
-  with a filter.
+- **Schema** on the right shows schemas, tables and views (SQL), databases and collections (MongoDB), databases and keys (Redis),
+  with a filter. S3 connections support object listings and metadata.
 - **Queries** live under each connection in the left sidebar. Each keeps its own editor and database between
   sessions, with autocomplete for keywords, snippets (`sel` + Tab gives `select * from`), tables, columns (also after
   an alias, `c.`), Mongo collections, methods, fields and operators, and Redis commands.
@@ -20,23 +20,23 @@ Everything about Pichy DB (formerly altivola-db) in one page. For the short vers
 - **History** of everything run, from the UI and from AI agents.
 - **Dump and import**: dump a database to a file, import a dump file, or copy a database straight into another
   connection, e.g. dev into local (Postgres and MongoDB).
-- **MCP server**: list connections, browse objects, describe, query, explain.
+- **MCP server** to list and add connections, browse objects, describe, query and explain.
 - **REST API** with docs at `/api`, the same one the UI uses.
 
 ## Desktop app (macOS and Windows)
 
 Pichy DB is a desktop app. It runs its server inside the app, so it reaches whatever your computer reaches, VPN
-included. It listens on `127.0.0.1:7791` and keeps its data in `~/Library/Application Support/altivola-db`
+included. It uses `127.0.0.1:7791` by default, picks a free port if needed and keeps its data in `~/Library/Application Support/altivola-db`
 (macOS) or `%AppData%\altivola-db` (Windows). It checks for a new release when it starts and asks before it installs
 one.
 
 - **macOS (Apple Silicon):** download
   [altivola-db-macos-arm64.dmg](https://github.com/pinguincharming/pichy-db/releases/latest/download/altivola-db-macos-arm64.dmg)
-  and drag the app to Applications. It is not signed by Apple, so macOS blocks the first open: run
-  `xattr -dr com.apple.quarantine "/Applications/Pichy DB.app"`, or right-click the app and pick Open.
+  and drag the app to Applications. The app is ad hoc signed without Apple notarization.
+  If macOS blocks it, check that it came from the official release before allowing it in Privacy & Security.
 - **Windows (x64):** download
   [altivola-db-windows-x64-setup.exe](https://github.com/pinguincharming/pichy-db/releases/latest/download/altivola-db-windows-x64-setup.exe)
-  and run it. It is not signed either, so SmartScreen may warn: click **More info**, then **Run anyway**.
+  and run it. The installer is unsigned. If SmartScreen warns, click **More info**, then **Run anyway**.
 
 Dump, import and copy use `pg_dump`, `pg_restore` and `psql` from your machine. On macOS: `brew install libpq` (the
 app also looks in Homebrew's libpq folder). On Windows: install PostgreSQL's command line tools and add their `bin`
@@ -55,7 +55,9 @@ app on macOS, run `docker cp altivola-db:/data/connections.json ~/Library/Applic
 app closed), then change `host.docker.internal` back to `localhost` in that file. On Windows, copy the file to
 `%AppData%\altivola-db\` the same way.
 
-To build it yourself (needs Rust, from https://rustup.rs):
+### Build the desktop app from source
+
+Install [Rust](https://rustup.rs) and the [development prerequisites](#development), then run
 
 ```sh
 pnpm install && pnpm build
@@ -89,9 +91,13 @@ MongoDB dumps made by slimdb (`.mongo.gz`) import too.
 | Redis           | `redis://:secret@localhost:6379/0` (`rediss://` for TLS)                  |
 | Cloudflare D1   | `d1://<api token>@<account id>/<database id>`                             |
 
+- For S3 and Cloudflare R2, see [Connect to object storage](../README.md#connect-to-object-storage).
 - Postgres `sslmode` works like it does in `psql`: `require` encrypts without checking the certificate.
 
 ## Running queries
+
+Click **+** beside a connection to start a query. In **Schema**, click a table to inspect its columns.
+Double-click it to run a preview in a new query.
 
 Pichy DB names a query locally when you run it. It uses a leading comment like `-- Monthly revenue`
 or a short description of the SQL. Unsupported statements fall back to a preview of the first line.
@@ -123,18 +129,18 @@ The dialog flags partial results. Connection history remains separate.
 
 | Shortcut                  | Action                                                                                   |
 | ------------------------- | ---------------------------------------------------------------------------------------- |
+| Ctrl/Cmd + K              | Find a query, connection, loaded table or command                                        |
 | Ctrl/Cmd + Enter          | Run the selection, or the block around the cursor (blocks are separated by a blank line) |
 | Ctrl/Cmd + Shift + Enter  | Run the whole editor                                                                     |
 | Tab                       | Accept the highlighted suggestion                                                        |
 | Ctrl + Space              | Show suggestions                                                                         |
 | Click a table             | Describe it                                                                              |
-| Double-click a table      | Query its first 100 rows                                                                 |
+| Double-click a table      | Open a new query for up to 100 rows                                                      |
 | Double-click a cell       | Edit it (editable results) or show the full value                                        |
 | Tab / Shift+Tab (editing) | Save the cell and edit the next one                                                      |
 | Delete                    | Mark the selected row for deletion                                                       |
 
-Results are capped by the **Limit** selector (default 500). Postgres SELECTs run through a cursor, and the other
-drivers stop reading at the limit, so a query on a huge table only fetches what is shown.
+The **Limit** selector defaults to 500 rows. For comparisons, the separate run preview limits above also apply.
 
 ### Editing data
 
@@ -241,14 +247,14 @@ repo, `pnpm cli <command>` works too.
 
 ## Use it with AI agents (MCP)
 
-| Tool               | What it does                                                      |
-| ------------------ | ----------------------------------------------------------------- |
-| `list_connections` | Saved connections (names and kinds, never URLs or passwords)      |
-| `add_connection`   | Save a new connection after testing it                            |
-| `list_objects`     | Schemas and tables, or databases and collections                  |
-| `describe`         | Columns, indexes, constraints, or inferred Mongo fields           |
-| `query`            | Run SQL, mongosh or Redis statements (default 100 rows, max 1000) |
-| `explain`          | Query plan, optionally with analyze                               |
+| Tool               | What it does                                                                 |
+| ------------------ | ---------------------------------------------------------------------------- |
+| `list_connections` | Saved connections (names and kinds, never URLs or passwords)                 |
+| `add_connection`   | Save a new connection after testing it                                       |
+| `list_objects`     | Schemas and tables, or databases and collections                             |
+| `describe`         | Columns, indexes, constraints, or inferred Mongo fields                      |
+| `query`            | Run a query with an optional history title (100 rows by default, up to 1000) |
+| `explain`          | Query plan, optionally with analyze                                          |
 
 The MCP server is the app's own Node running `altivola-db.js mcp`. The paths below are for the macOS app; on Windows,
 use `node.exe` and `server\altivola-db.js` in the folder the app was installed to.
