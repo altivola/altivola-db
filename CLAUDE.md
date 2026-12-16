@@ -32,8 +32,8 @@
   MongoDB tests use mongo:7. Cloudflare D1 has no container: its tests run a real SQLite database behind a fake of
   D1's `/raw` endpoint.
 - `connections.json` keeps slimdb's format, so slimdb files import as they are.
-- UI: shadcn/ui components in `apps/web/src/components/ui`, brand tokens in `packages/ui/tokens.css`. Colours are paper,
-  ink navy and ice (no yellow); ice is a fill behind ink text, never text on paper or white.
+- UI: shadcn/ui components in `apps/web/src/components/ui`, brand tokens in `packages/ui/tokens.css`. Colours are snow
+  white, ink navy and ice (no yellow, no cream); dark mode is near black. Ice is a fill behind ink text, never text on snow or white.
 - Docs, comments, and commit messages are in plain, simple English. No em dashes.
 - Commit messages use conventional commits: `feat: ...`, `fix(scope): ...`, `chore: ...`, `ci: ...`, `docs: ...`, lowercase after the colon.
 - Before ending a session, stop every dev server, preview, browser session and test container you started, and make sure no audio is still playing.

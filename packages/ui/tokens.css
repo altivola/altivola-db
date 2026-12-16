@@ -1,6 +1,6 @@
 /*
  * Pinguin Charming brand tokens (15 Dec 2026), from the Pichy penguin:
- * paper #fff8ec, ink navy #1d2440 and ice #bfe3f2. No yellow. Dark mode stays near black (the user
+ * snow #f6f9fb, ink navy #1d2440 and ice #bfe3f2. No yellow, no cream. Dark mode stays near black (the user
  * prefers it for a dense tool over the night navy used on the website), with ice accents.
  * Ice is a fill behind ink text, never text on paper or white.
  * Names follow shadcn/ui so its components pick these up directly.
@@ -9,25 +9,25 @@
 :root {
   --radius: 0.625rem;
 
-  --background: #fff8ec;
+  --background: #f6f9fb;
   --foreground: #1d2440;
-  --card: #fffdf8;
+  --card: #ffffff;
   --card-foreground: #1d2440;
   --popover: #ffffff;
   --popover-foreground: #1d2440;
 
   --primary: #1d2440;
-  --primary-foreground: #fff8ec;
-  --secondary: #f3ebdb;
+  --primary-foreground: #ffffff;
+  --secondary: #eaf0f4;
   --secondary-foreground: #1d2440;
-  --muted: #f3ebdb;
+  --muted: #eaf0f4;
   --muted-foreground: #5b6380;
   --accent: #e6f3f9;
   --accent-foreground: #1d2440;
   --destructive: #d9363e;
 
-  --border: #e8dfcc;
-  --input: #d9cdb6;
+  --border: #dde5eb;
+  --input: #c5d1da;
   --ring: #5aa9cf;
 
   --highlight: #bfe3f2;
