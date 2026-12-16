@@ -285,7 +285,15 @@ function ConnNode({
           const dirty = Object.values(t.pending).some((p) => pendingCount(p) > 0)
           const label = queryTitle(t)
           const close = () => {
-            if (!t.running && (!dirty || confirm('Discard unsaved changes in the results?'))) closeTab(t.id)
+            if (t.running) return
+            const saved = !!t.savedRuns?.length
+            const warning =
+              saved && dirty
+                ? 'Close this query, delete its saved runs and discard unsaved result edits?'
+                : saved
+                  ? 'Close this query and delete its saved runs?'
+                  : 'Discard unsaved changes in the results?'
+            if ((!saved && !dirty) || confirm(warning)) closeTab(t.id)
           }
           return (
             <div

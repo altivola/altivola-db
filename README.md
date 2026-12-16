@@ -6,7 +6,7 @@ Open a query under its connection on the left. Check columns in **Schema** on th
 
 ![Pichy DB showing orders by city with data bars, saved queries and the orders schema](docs/screenshot.png)
 
-Use **Runs** to compare two results or restore earlier SQL without running it. The last ten runs stay in memory while the query is open. See the [guide](docs/guide.md#running-queries) for preview limits, query names and shortcuts.
+Use **Runs** to compare two results or restore earlier SQL without running it. Save a run to keep its preview across restarts. See the [guide](docs/guide.md#running-queries) for preview limits, query names and shortcuts.
 
 Connect to PostgreSQL, MySQL/MariaDB, SQLite, SQL Server, MongoDB, Redis and Cloudflare D1. You can also [browse S3-compatible storage](#connect-to-object-storage).
 

@@ -15,8 +15,16 @@ export const storage = {
   set(key: string, value: unknown) {
     try {
       localStorage.setItem(prefix + key, JSON.stringify(value))
+      return true
     } catch {
-      // storage unavailable
+      return false
+    }
+  },
+  remove(key: string) {
+    try {
+      localStorage.removeItem(prefix + key)
+    } catch {
+      // Storage can be blocked.
     }
   },
 }

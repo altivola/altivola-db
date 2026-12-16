@@ -2,7 +2,7 @@
 //
 // Each query tab is its own console: a connection, a database (MongoDB and
 // Redis), the editor text and the last results. Text and connection survive
-// reloads; results stay in memory.
+// reloads, along with any run previews the user explicitly saves.
 
 import { toast } from 'sonner'
 import { create } from 'zustand'
@@ -30,6 +30,7 @@ export type QTab = {
   rtab: number
   totalMs?: number
   runs?: Run[]
+  savedRuns?: Run[]
   lastQuery?: string
   running?: boolean
   pending: Record<number, Pending>
@@ -61,7 +62,13 @@ export const useApp = create<State>(() => ({
   trees: {},
   expanded: storage.get<string[]>('expanded', []),
   collapsed: storage.get<string[]>('collapsed', []),
-  tabs: storage.get<SavedTab[]>('qtabs', []).map((t) => ({ ...t, results: [], rtab: 0, pending: {} })),
+  tabs: storage.get<SavedTab[]>('qtabs', []).map((t) => ({
+    ...t,
+    results: [],
+    rtab: 0,
+    pending: {},
+    savedRuns: storage.get<Run[]>(savedRunsKey(t.id), []),
+  })),
   active: storage.get<string | null>('qtab', null),
   explorer: storage.get('explorer', window.innerWidth >= 1180),
   activeObject: null,
@@ -80,6 +87,32 @@ function saveTabs() {
     tabs.map(({ id, connId, db, text, title, autoTitle, used }) => ({ id, connId, db, text, title, autoTitle, used })),
   )
   storage.set('qtab', active)
+}
+
+function savedRunsKey(id: string) {
+  return `saved-runs.${id}`
+}
+
+export function timelineRuns(tab: QTab) {
+  const recent = tab.runs ?? []
+  const numbers = new Set(recent.map((run) => run.number))
+  return [...recent, ...(tab.savedRuns ?? []).filter((run) => !numbers.has(run.number))].sort(
+    (a, b) => b.number - a.number,
+  )
+}
+
+export function toggleSavedRun(id: string, run: Run) {
+  const tab = get().tabs.find((t) => t.id === id)
+  if (!tab) return
+  const saved = tab.savedRuns ?? []
+  const removing = saved.some((r) => r.number === run.number)
+  const next = removing ? saved.filter((r) => r.number !== run.number) : [...saved, run]
+  if (!storage.set(savedRunsKey(id), next)) {
+    toast.error('Could not update saved runs. Local storage may be full or unavailable.')
+    return
+  }
+  updateTab(id, { savedRuns: next })
+  toast(removing ? 'Removed saved run' : 'Run saved on this device')
 }
 
 export const tabId = () => Math.random().toString(36).slice(2, 10)
@@ -110,6 +143,9 @@ export async function loadConnections() {
     set((s) => {
       // Tabs of deleted connections go away.
       const tabs = s.tabs.filter((t) => conns.some((c) => c.id === t.connId))
+      for (const tab of s.tabs) {
+        if (!conns.some((c) => c.id === tab.connId)) storage.remove(savedRunsKey(tab.id))
+      }
       const active = tabs.some((t) => t.id === s.active) ? s.active : (tabs[tabs.length - 1]?.id ?? null)
       return { conns, tabs, active, loaded: true, loadError: undefined }
     })
@@ -199,6 +235,7 @@ export function newTab(conn: Conn, text = '', database?: string, title?: string)
 }
 
 export function closeTab(id: string) {
+  storage.remove(savedRunsKey(id))
   set((s) => {
     const i = s.tabs.findIndex((t) => t.id === id)
     if (i < 0) return {}
@@ -312,10 +349,20 @@ export async function runQuery(
     updateTab(tab.id, { running: false })
   }
   const ms = Math.round(performance.now() - start)
-  const previous = get().tabs.find((t) => t.id === tab.id)?.runs ?? []
+  const current = get().tabs.find((t) => t.id === tab.id)
+  if (!current) return
+  const lastSavedNumber = Math.max(0, ...(current.savedRuns ?? []).map((r) => r.number))
   showResults(tab.id, results, ms)
   updateTab(tab.id, {
-    runs: captureRun(previous, query, database, explain ? (analyze ? 'Analyze' : 'Explain') : 'Query', ms, results),
+    runs: captureRun(
+      current.runs ?? [],
+      query,
+      database,
+      explain ? (analyze ? 'Analyze' : 'Explain') : 'Query',
+      ms,
+      results,
+      lastSavedNumber,
+    ),
   })
 }
 

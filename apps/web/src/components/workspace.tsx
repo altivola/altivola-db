@@ -16,6 +16,7 @@ import {
   runQuery,
   setDatabase,
   setLimit,
+  timelineRuns,
   updateTab,
   useApp,
 } from '@/lib/state'
@@ -124,7 +125,7 @@ function TopBar({ tab, conn }: { tab: QTab | undefined; conn: Conn | undefined }
       {tab && (
         <>
           <Button variant="ghost" size="sm" onClick={() => setTimeline(true)}>
-            Runs {tab.runs?.length || ''}
+            Runs {timelineRuns(tab).length || ''}
           </Button>
           {timeline && <Runs key={tab.id} tab={tab} onClose={() => setTimeline(false)} />}
         </>

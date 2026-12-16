@@ -83,8 +83,9 @@ export function captureRun(
   mode: string,
   ms: number,
   results: Result[],
+  lastSavedNumber = 0,
 ): Run[] {
-  // Keep a bounded preview in memory. Never put returned rows in local storage.
+  // Capture a bounded preview for the timeline and any explicitly saved runs.
   let remaining = 256_000
   const snapshots = results.slice(0, 16).map((r) => {
     const columns = r.columns.slice(0, 128).map((c) => c.name.slice(0, 128))
@@ -113,7 +114,7 @@ export function captureRun(
   })
   return [
     {
-      number: (previous[0]?.number ?? 0) + 1,
+      number: Math.max(previous[0]?.number ?? 0, lastSavedNumber) + 1,
       at: Date.now(),
       sql: sql.slice(0, 65536),
       clipped: sql.length > 65536,

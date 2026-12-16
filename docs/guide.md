@@ -125,7 +125,9 @@ or use **Restore query** to put that text and database selection back in the edi
 primary key or ID when available. Choose a different unique column under **Match by** or use entire
 rows to ignore ordering while counting duplicates. A changed value needs a stable matching key.
 
-The timeline keeps the last 10 runs in memory per open query. Reloading or closing the query clears it.
+The timeline keeps the latest 10 runs in memory. Select **Save run** to keep a run's SQL and result preview
+in local storage across restarts. Use **Remove saved run** to delete that local copy. Closing the query
+deletes all its saved runs. Only save previews you want to keep on this device.
 Each run keeps up to 16 results, 128 columns and 500 rows per result, subject to a shared size limit.
 The dialog flags partial results. Connection history remains separate.
 

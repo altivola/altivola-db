@@ -1,8 +1,8 @@
-import { GitCompare, RotateCcw } from 'lucide-react'
+import { Bookmark, GitCompare, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { compareRows, keyOptions, type Run, type Snapshot } from '@/lib/analysis'
-import { type QTab, queryTitle, updateTab } from '@/lib/state'
+import { type QTab, queryTitle, timelineRuns, toggleSavedRun, updateTab } from '@/lib/state'
 import { editor } from './editor'
 import { Button } from './ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog'
@@ -126,12 +126,13 @@ function Comparison({ a, b }: { a: Snapshot; b: Snapshot }) {
 }
 
 export function Runs({ tab, onClose }: { tab: QTab; onClose: () => void }) {
-  const runs = tab.runs ?? []
+  const runs = timelineRuns(tab)
   const [selected, setSelected] = useState(runs[0]?.number)
   const [base, setBase] = useState<number>()
   const [index, setIndex] = useState(0)
   const run = runs.find((r) => r.number === selected) ?? runs[0]
-  const prior = runs.find((r) => r.number === base)
+  const prior = runs.find((r) => r.number === base && r !== run)
+  const saved = tab.savedRuns?.some((r) => r.number === run?.number) ?? false
   const result = run?.results[index],
     old = prior?.results[index]
   function restore() {
@@ -144,7 +145,7 @@ export function Runs({ tab, onClose }: { tab: QTab; onClose: () => void }) {
       return
     view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: run.sql }, selection: { anchor: 0 } })
     updateTab(tab.id, { text: run.sql, db: run.database })
-    toast(`Restored #${run.number} without executing. Results still show #${runs[0]?.number}.`)
+    toast(`Restored #${run.number} without executing.`)
     onClose()
   }
   return (
@@ -153,7 +154,8 @@ export function Runs({ tab, onClose }: { tab: QTab; onClose: () => void }) {
         <DialogHeader>
           <DialogTitle>Runs · {queryTitle(tab)}</DialogTitle>
           <DialogDescription>
-            Last 10 runs, up to 500 rows per result. Closing the query or reloading clears these previews.
+            Save a run to keep its SQL and result preview on this device after a restart. Closing the query deletes its
+            saved runs.
           </DialogDescription>
         </DialogHeader>
         {!run ? (
@@ -174,6 +176,7 @@ export function Runs({ tab, onClose }: { tab: QTab; onClose: () => void }) {
                   }}
                 >
                   <strong>#{r.number}</strong> · {time(r)}
+                  {tab.savedRuns?.some((s) => s.number === r.number) && <span className="ml-1">· Saved</span>}
                   <div className="mt-1 opacity-75">
                     {r.results.some((s) => s.error) ? 'Failed' : r.mode} · {r.ms} ms
                   </div>
@@ -182,12 +185,23 @@ export function Runs({ tab, onClose }: { tab: QTab; onClose: () => void }) {
             </div>
             <div className="flex min-w-0 flex-col gap-3 text-sm">
               <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    toggleSavedRun(tab.id, run)
+                    setIndex(0)
+                  }}
+                >
+                  <Bookmark />
+                  {saved ? 'Remove saved run' : 'Save run'}
+                </Button>
                 {runs.length > 1 && (
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => {
-                      setBase(prior ? undefined : (runs[runs.indexOf(run) + 1] ?? runs[0])?.number)
+                      setBase(prior ? undefined : (runs[runs.indexOf(run) + 1] ?? runs.find((r) => r !== run))?.number)
                       setIndex(0)
                     }}
                   >

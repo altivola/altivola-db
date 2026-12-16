@@ -133,3 +133,10 @@ test('run history is bounded and records partial, large and failed results', () 
   assert.equal(next?.results[1]?.error, 'Failed')
   assert.equal(next?.clipped, true)
 })
+
+test('run numbering resumes after the latest saved run on reload', () => {
+  const first = captureRun([], 'select 1', '', 'Query', 1, [], 12)
+  assert.equal(first[0]?.number, 13)
+  const second = captureRun(first, 'select 2', '', 'Query', 1, [], 12)
+  assert.equal(second[0]?.number, 14)
+})
