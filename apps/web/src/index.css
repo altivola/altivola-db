@@ -37,6 +37,11 @@
 }
 
 @layer base {
+  html {
+    --workspace-height: calc(100dvh / var(--app-zoom, 1));
+    zoom: var(--app-zoom, 1);
+  }
+
   * {
     @apply border-border outline-ring/50;
   }

@@ -91,6 +91,8 @@ export type HistoryEntry = {
   source: 'ui' | 'mcp'
   at: string
   ms: number
+  rows?: number
+  truncated?: boolean
   error?: string
 }
 

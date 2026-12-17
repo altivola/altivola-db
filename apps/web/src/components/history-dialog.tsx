@@ -15,7 +15,7 @@ export function HistoryDialog({ conn, onClose }: { conn: Conn; onClose: () => vo
             Click to append a query. MCP entries open in a new query without running.
           </DialogDescription>
         </DialogHeader>
-        <div className="max-h-[65vh] overflow-auto">
+        <div className="max-h-[calc(var(--workspace-height)*0.65)] overflow-auto">
           {q.isPending && <p className="text-sm text-muted-foreground">Loading…</p>}
           {q.error && <p className="text-sm text-destructive">{message(q.error)}</p>}
           {q.data?.length === 0 && <p className="text-sm text-muted-foreground">No history for this connection yet.</p>}

@@ -202,7 +202,7 @@ function Insights({ r }: { r: Result }) {
 export function Analysis({ r, mode, close }: { r: Result; mode: 'Chart' | 'Insights'; close: () => void }) {
   return (
     <Dialog open onOpenChange={(v) => !v && close()}>
-      <DialogContent className="max-h-[88dvh] overflow-auto rounded-2xl sm:max-w-3xl">
+      <DialogContent className="max-h-[calc(var(--workspace-height)*0.88)] overflow-auto rounded-2xl sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>{mode}</DialogTitle>
           <DialogDescription>

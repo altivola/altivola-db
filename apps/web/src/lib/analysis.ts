@@ -74,6 +74,10 @@ export type Run = {
   ms: number
   results: Snapshot[]
   total: number
+  rows?: number
+  affected?: number
+  limited?: boolean
+  error?: string
 }
 
 export function captureRun(
@@ -123,6 +127,10 @@ export function captureRun(
       ms,
       results: snapshots,
       total: results.length,
+      rows: results.reduce((sum, result) => sum + result.rows.length, 0),
+      affected: results.reduce((sum, result) => sum + result.affected, 0),
+      limited: results.some((result) => result.truncated),
+      error: results.find((result) => result.error)?.error?.slice(0, 1024),
     },
     ...previous.slice(0, 9),
   ]

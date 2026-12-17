@@ -1493,6 +1493,65 @@
         }
       }
     },
+    "/activity": {
+      "get": {
+        "operationId": "activity",
+        "summary": "Local query execution metrics",
+        "tags": [
+          "query"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "connId": {
+                        "type": "string"
+                      },
+                      "source": {
+                        "enum": [
+                          "ui",
+                          "mcp"
+                        ],
+                        "type": "string"
+                      },
+                      "at": {
+                        "type": "string"
+                      },
+                      "ms": {
+                        "type": "number"
+                      },
+                      "failed": {
+                        "type": "boolean"
+                      },
+                      "rows": {
+                        "type": "number"
+                      },
+                      "truncated": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "connId",
+                      "source",
+                      "at",
+                      "ms",
+                      "failed"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/history": {
       "get": {
         "operationId": "history",

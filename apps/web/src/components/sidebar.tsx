@@ -1,24 +1,46 @@
 import { useQuery } from '@tanstack/react-query'
 import { cn } from 'cn'
-import { ChevronDown, ChevronRight, Database, FileCode2, Lock, Pencil, Plus, RefreshCw, Table2, X } from 'lucide-react'
+import {
+  Activity as ActivityIcon,
+  Archive,
+  ArchiveRestore,
+  ChevronDown,
+  ChevronRight,
+  Database,
+  FileCode2,
+  Lock,
+  MoreHorizontal,
+  Pencil,
+  Pin,
+  PinOff,
+  Plus,
+  RefreshCw,
+  Settings2,
+  Table2,
+  Trash2,
+} from 'lucide-react'
+import { DropdownMenu } from 'radix-ui'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { api, type Conn, type TreeNode } from '@/lib/api'
 import {
   activateTab,
   activeConn,
+  archiveTab,
   closeTab,
   hasDbSelect,
   loadTree,
   newTab,
+  openSchema,
   pendingCount,
+  type QTab,
   queryTitle,
   runQuery,
   selectConnection,
   setActiveObject,
-  showExplorer,
   toggleExpanded,
   toggleFolder,
+  updateTab,
   useApp,
 } from '@/lib/state'
 import { wholeText } from './editor'
@@ -115,7 +137,7 @@ function queryObject(conn: Conn, group: TreeNode, obj: TreeNode) {
   const { tabs, active } = useApp.getState()
   // The current editor saves on a debounce, so its stored text may be stale.
   const matches = tabs.filter(
-    (t) => t.connId === conn.id && t.db === db && (t.id === active ? wholeText() : t.text) === q,
+    (t) => !t.archivedAt && t.connId === conn.id && t.db === db && (t.id === active ? wholeText() : t.text) === q,
   )
   const existing = matches.find((t) => t.id === active) ?? matches.sort((a, b) => (b.used ?? 0) - (a.used ?? 0))[0]
   if (existing) {
@@ -134,20 +156,39 @@ export function revealObject(conn: Conn, group: TreeNode, child: TreeNode) {
   toggleExpanded(`g:${conn.id}:${group.name}`, true)
   const folder = conn.name.indexOf('/') > 0 ? conn.name.slice(0, conn.name.indexOf('/')) : ''
   if (folder && useApp.getState().collapsed.includes(`f:${folder}`)) toggleFolder(`f:${folder}`)
-  showExplorer(true)
+  openSchema()
   setActiveObject(objectKey(conn, group.name, child.name))
 }
 
 const row =
   'flex h-8 w-full cursor-pointer select-none items-center gap-2 rounded-md px-2 text-left text-[13px] hover:bg-accent'
 
-export function Sidebar({ onAdd, onEdit }: { onAdd: () => void; onEdit: (c: Conn) => void }) {
+export function Sidebar({
+  onAdd,
+  onEdit,
+  onNewQuery,
+  onSettings,
+  onActivity,
+}: {
+  onAdd: () => void
+  onEdit: (c: Conn) => void
+  onNewQuery: () => void
+  onSettings: () => void
+  onActivity: () => void
+}) {
   const conns = useApp((s) => s.conns)
   const collapsed = useApp((s) => s.collapsed)
+  const tabs = useApp((s) => s.tabs)
   const loaded = useApp((s) => s.loaded)
   const loadError = useApp((s) => s.loadError)
   const active = useApp((s) => s.active)
   const conn = useApp(activeConn)
+  const [now, setNow] = useState(Date.now)
+  const [archivesOpen, setArchivesOpen] = useState(false)
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 30_000)
+    return () => clearInterval(timer)
+  }, [])
   useEffect(() => {
     if (!active || !conn) return
     toggleExpanded(`c:${conn.id}`, true)
@@ -159,9 +200,18 @@ export function Sidebar({ onAdd, onEdit }: { onAdd: () => void; onEdit: (c: Conn
     return () => cancelAnimationFrame(frame)
   }, [active, conn])
 
-  // A name like "li3/dev/db_bvt_v2" puts the connection in folder "li3".
+  const queriesByConnection = new Map<string, QTab[]>()
+  const archived = tabs.filter((tab) => tab.archivedAt).sort((a, b) => (b.archivedAt ?? 0) - (a.archivedAt ?? 0))
+  for (const tab of tabs.filter((tab) => !tab.archivedAt).sort((a, b) => (b.used ?? 0) - (a.used ?? 0))) {
+    const queries = queriesByConnection.get(tab.connId) ?? []
+    queries.push(tab)
+    queriesByConnection.set(tab.connId, queries)
+  }
+  const lastUsed = (conn: Conn) => queriesByConnection.get(conn.id)?.[0]?.used ?? 0
+
+  // The first connection encountered in each folder determines its position.
   const folders = new Map<string, Conn[]>()
-  for (const c of conns) {
+  for (const c of [...conns].sort((a, b) => lastUsed(b) - lastUsed(a))) {
     const slash = c.name.indexOf('/')
     const folder = slash > 0 ? c.name.slice(0, slash) : ''
     folders.set(folder, [...(folders.get(folder) ?? []), c])
@@ -169,46 +219,118 @@ export function Sidebar({ onAdd, onEdit }: { onAdd: () => void; onEdit: (c: Conn
 
   return (
     <aside className="flex h-full flex-col bg-background">
-      <div className="flex items-center justify-between pt-2 pb-4 pl-2">
+      <div className="flex items-center justify-between gap-2 px-2 pt-2 pb-3">
         <span className="font-display text-lg font-semibold">Queries</span>
-        <Button size="xs" variant="ghost" title="New connection" aria-label="New connection" onClick={onAdd}>
-          <Plus /> Connect
-        </Button>
+        <div className="flex items-center gap-0.5">
+          {conns.length > 0 && (
+            <Button size="xs" variant="ghost" onClick={onNewQuery}>
+              <Plus /> New query
+            </Button>
+          )}
+          <Button
+            size={conns.length ? 'icon-xs' : 'xs'}
+            variant="ghost"
+            title="New connection"
+            aria-label="New connection"
+            onClick={onAdd}
+          >
+            <Database />
+            {!conns.length && 'Connect'}
+          </Button>
+        </div>
       </div>
-      <nav className="min-h-0 flex-1 overflow-auto pb-4" aria-label="Queries by connection">
+      <nav className="min-h-0 flex-1 overflow-auto px-1 pb-4" aria-label="Queries by connection">
         {loadError && <p className="px-2 text-xs text-destructive">{loadError}</p>}
         {loaded && !conns.length && !loadError && (
           <p className="px-2 text-xs text-muted-foreground">No connections yet. Click Connect to add one.</p>
         )}
         {[...folders].map(([folder, list]) => {
-          if (!folder) return list.map((c) => <ConnNode key={c.id} conn={c} label={c.name} depth={0} onEdit={onEdit} />)
+          if (!folder) {
+            return list.map((c) => (
+              <ConnNode
+                key={c.id}
+                conn={c}
+                label={c.name}
+                queries={queriesByConnection.get(c.id) ?? []}
+                now={now}
+                onEdit={onEdit}
+              />
+            ))
+          }
           const key = `f:${folder}`
           const open = !collapsed.includes(key)
           return (
-            <div key={key} className="mt-2 first:mt-0">
+            <div key={key} className="mb-1.5">
               <button
                 type="button"
-                className={cn(row, 'h-6 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase')}
+                className={cn(
+                  row,
+                  'h-9 rounded-lg px-2.5 text-xs font-semibold tracking-wide uppercase',
+                  open ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground',
+                )}
                 onClick={() => toggleFolder(key)}
                 aria-expanded={open}
               >
-                {open ? <ChevronDown className="size-3" /> : <ChevronRight className="size-3" />}
+                {open ? <ChevronDown className="size-3.5 shrink-0" /> : <ChevronRight className="size-3.5 shrink-0" />}
                 <span className="truncate">{folder}</span>
-                <span className="ml-auto font-normal tracking-normal">{list.length}</span>
+                <span className="ml-auto shrink-0 text-[11px] font-medium tabular-nums tracking-normal text-muted-foreground">
+                  {list.length}
+                </span>
               </button>
-              {open &&
-                list.map((c) => (
-                  <ConnNode key={c.id} conn={c} label={c.name.slice(folder.length + 1)} depth={1} onEdit={onEdit} />
-                ))}
+              {open && (
+                <div className="mt-1 space-y-0.5">
+                  {list.map((c) => (
+                    <ConnNode
+                      key={c.id}
+                      conn={c}
+                      label={c.name.slice(folder.length + 1)}
+                      queries={queriesByConnection.get(c.id) ?? []}
+                      now={now}
+                      onEdit={onEdit}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
           )
         })}
+        {archived.length > 0 && (
+          <div className="mt-2 border-t border-border pt-2">
+            <button
+              type="button"
+              className={cn(row, 'h-9 font-semibold text-muted-foreground')}
+              aria-expanded={archivesOpen}
+              onClick={() => setArchivesOpen(!archivesOpen)}
+            >
+              {archivesOpen ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
+              <span>Archived</span>
+              <span className="ml-auto text-[11px] tabular-nums">{archived.length}</span>
+            </button>
+            {archivesOpen &&
+              archived.map((tab) => (
+                <QueryRow
+                  key={tab.id}
+                  tab={tab}
+                  now={now}
+                  connectionName={conns.find((c) => c.id === tab.connId)?.name}
+                />
+              ))}
+          </div>
+        )}
       </nav>
+      <div className="flex shrink-0 items-center gap-1 border-t px-1 pt-2">
+        <Button variant="ghost" size="icon-sm" title="Settings" aria-label="Settings" onClick={onSettings}>
+          <Settings2 />
+        </Button>
+        <Button variant="ghost" size="sm" onClick={onActivity}>
+          <ActivityIcon /> Query activity
+        </Button>
+      </div>
     </aside>
   )
 }
 
-export function StatusDot({ connId }: { connId: string }) {
+export function StatusDot({ connId, className }: { connId: string; className?: string }) {
   const tree = useApp((s) => s.trees[connId])
   const [color, title] = tree?.error
     ? ['bg-destructive', 'Could not connect']
@@ -217,29 +339,31 @@ export function StatusDot({ connId }: { connId: string }) {
       : tree?.nodes
         ? ['bg-[#3ecf8e]', 'Connected']
         : ['bg-input', 'Not opened yet']
-  return <span className={cn('size-1.5 shrink-0 rounded-full', color)} title={title} />
+  return <span className={cn('size-1.5 shrink-0 rounded-full', color, className)} title={title} />
 }
 
 function ConnNode({
   conn,
   label,
-  depth,
+  queries,
+  now,
   onEdit,
 }: {
   conn: Conn
   label: string
-  depth: number
+  queries: QTab[]
+  now: number
   onEdit: (c: Conn) => void
 }) {
   const key = `c:${conn.id}`
   const open = useApp((s) => s.expanded.includes(key))
   const active = useApp((s) => activeConn(s)?.id === conn.id)
-  const tabs = useApp((s) => s.tabs)
   const selected = useApp((s) => s.active)
-  const queries = tabs.filter((t) => t.connId === conn.id)
   return (
-    <div className="mb-3" style={{ paddingLeft: depth * 12 }}>
-      <div className="group flex items-center rounded-lg hover:bg-muted">
+    <div>
+      <div
+        className={cn('group relative flex min-h-9 items-center rounded-lg hover:bg-muted', active && 'bg-muted/60')}
+      >
         <Button
           size="icon-xs"
           variant="ghost"
@@ -251,19 +375,24 @@ function ConnNode({
         </Button>
         <button
           type="button"
-          className={cn(row, 'min-w-0 flex-1 px-0 font-medium', active && 'font-semibold')}
+          className={cn(
+            'flex min-h-9 min-w-0 flex-1 items-center gap-2 py-1.5 text-left text-[13px] font-medium',
+            active && 'font-semibold',
+          )}
           title={conn.name}
           onClick={() => selectConnection(conn)}
         >
-          <KindIcon kind={conn.kind} />
-          <span className="truncate">{label}</span>
-          {conn.readOnly && <Lock className="size-3 shrink-0" aria-label="read-only" />}
-          <StatusDot connId={conn.id} />
+          <span className="relative grid size-6 shrink-0 place-items-center">
+            <KindIcon kind={conn.kind} />
+            <StatusDot connId={conn.id} className="absolute right-0 bottom-0 ring-1 ring-background" />
+          </span>
+          <span className="line-clamp-2 break-all leading-tight">{label}</span>
+          {conn.readOnly && <Lock className="size-3 shrink-0 text-muted-foreground" aria-label="read-only" />}
         </button>
         <Button
           variant="ghost"
           size="icon-xs"
-          className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+          className="pointer-events-none absolute top-1/2 right-6 -translate-y-1/2 bg-muted text-muted-foreground opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100"
           title="Edit connection"
           aria-label={`Edit ${conn.name}`}
           onClick={() => onEdit(conn)}
@@ -280,70 +409,146 @@ function ConnNode({
           <Plus />
         </Button>
       </div>
-      {open &&
-        queries.map((t) => {
-          const dirty = Object.values(t.pending).some((p) => pendingCount(p) > 0)
-          const label = queryTitle(t)
-          const close = () => {
-            if (t.running) return
-            const saved = !!t.savedRuns?.length
-            const warning =
-              saved && dirty
-                ? 'Close this query, delete its saved runs and discard unsaved result edits?'
-                : saved
-                  ? 'Close this query and delete its saved runs?'
-                  : 'Discard unsaved changes in the results?'
-            if ((!saved && !dirty) || confirm(warning)) closeTab(t.id)
-          }
-          return (
-            <div
-              key={t.id}
-              className={cn(
-                'group my-1 flex items-center rounded-xl pr-1 pl-2 text-[13px]',
-                selected === t.id
-                  ? 'bg-highlight font-semibold text-highlight-foreground'
-                  : 'text-muted-foreground hover:bg-accent hover:text-foreground',
-              )}
-            >
-              <button
-                type="button"
-                aria-current={selected === t.id ? 'page' : undefined}
-                title={t.text.slice(0, 500) || label}
-                className="flex h-9 min-w-0 flex-1 items-center gap-2 px-2"
-                onClick={() => activateTab(t.id)}
-                onDoubleClick={() => document.querySelector<HTMLInputElement>('#query-name')?.select()}
-                onAuxClick={(e) => {
-                  if (e.button === 1) close()
-                }}
-              >
-                <FileCode2 className="size-3.5 shrink-0" />
-                <span className="truncate">{label}</span>
-                {t.db && <span className="ml-auto max-w-20 truncate text-[10px]">{t.db}</span>}
-                {(dirty || t.running) && (
-                  <span
-                    className={cn('size-1.5 shrink-0 rounded-full bg-current', t.running && 'animate-pulse')}
-                    title={t.running ? 'Running' : 'Unsaved changes'}
-                  />
-                )}
-              </button>
-              <Button
-                size="icon-xs"
-                variant="ghost"
-                className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-                disabled={t.running}
-                aria-label={`Close ${label}`}
-                onClick={close}
-              >
-                <X />
-              </Button>
-            </div>
-          )
-        })}
+      {open && queries.length > 0 && (
+        <div className="mt-0.5 mb-1 ml-5 space-y-0.5 border-l border-border pl-1.5">
+          {[...queries]
+            .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned))
+            .map((tab) => (
+              <QueryRow key={tab.id} tab={tab} selected={selected === tab.id} now={now} />
+            ))}
+        </div>
+      )}
     </div>
   )
 }
 
-export function Explorer({ conn }: { conn: Conn }) {
+function QueryRow({
+  tab,
+  selected,
+  now,
+  connectionName,
+}: {
+  tab: QTab
+  selected?: boolean
+  now: number
+  connectionName?: string
+}) {
+  const archived = !!tab.archivedAt
+  const dirty = Object.values(tab.pending).some(pendingCount)
+  const label = queryTitle(tab)
+  const remove = () => {
+    if (window.confirm(`Delete “${label}” and its saved runs?${dirty ? ' Unsaved grid edits will be lost.' : ''}`))
+      closeTab(tab.id)
+  }
+  const lastRun = tab.lastRun
+  const status = tab.running
+    ? 'Running'
+    : lastRun?.status === 'failed'
+      ? 'Failed'
+      : lastRun
+        ? timeSince(lastRun.at, now)
+        : ''
+  const Icon = tab.pinned && !archived ? Pin : FileCode2
+  const actionClass =
+    'flex cursor-default items-center gap-2 rounded-md px-2.5 py-1.5 text-xs outline-none data-highlighted:bg-accent data-disabled:opacity-50'
+
+  return (
+    <div
+      className={cn(
+        'group flex items-center rounded-lg pr-1 text-[13px]',
+        selected
+          ? 'bg-highlight font-semibold text-highlight-foreground'
+          : 'text-muted-foreground hover:bg-accent hover:text-foreground',
+      )}
+    >
+      <button
+        type="button"
+        aria-current={selected ? 'page' : undefined}
+        aria-label={archived ? `Restore ${label}` : undefined}
+        title={tab.text.slice(0, 500) || label}
+        className={cn('flex min-h-8 min-w-0 flex-1 items-center gap-2 px-2 text-left', archived && 'py-1.5')}
+        onClick={() => activateTab(tab.id)}
+        onDoubleClick={() => {
+          if (!archived) document.querySelector<HTMLInputElement>('#query-name')?.select()
+        }}
+        onAuxClick={(event) => {
+          if (event.button === 1 && !archived) archiveTab(tab.id)
+        }}
+      >
+        <Icon className="size-3.5 shrink-0" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate">{label}</span>
+          {archived && <span className="block truncate text-[10px]">{connectionName}</span>}
+        </span>
+        {!archived && (status || tab.db) && (
+          <span
+            className={cn(
+              'max-w-14 shrink-0 truncate text-[10px] tabular-nums',
+              !selected && tab.running && 'text-primary',
+              !selected && !tab.running && lastRun?.status === 'failed' && 'text-destructive',
+            )}
+            title={
+              status && lastRun && !tab.running
+                ? `Last run: ${new Date(lastRun.at).toLocaleString()} (${lastRun.status})`
+                : undefined
+            }
+          >
+            {status || tab.db}
+          </span>
+        )}
+        {dirty && <span className="size-1.5 shrink-0 rounded-full bg-current" title="Unsaved grid edits" />}
+      </button>
+      <DropdownMenu.Root>
+        <DropdownMenu.Trigger asChild>
+          <Button
+            size="icon-xs"
+            variant="ghost"
+            aria-label={`Actions for ${label}`}
+            className="shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100"
+          >
+            <MoreHorizontal />
+          </Button>
+        </DropdownMenu.Trigger>
+        <DropdownMenu.Portal>
+          <DropdownMenu.Content
+            align="end"
+            sideOffset={4}
+            className="z-50 min-w-36 rounded-lg border bg-popover p-1 text-popover-foreground shadow-lg"
+          >
+            {archived ? (
+              <DropdownMenu.Item className={actionClass} onSelect={() => activateTab(tab.id)}>
+                <ArchiveRestore className="size-3.5" /> Restore query
+              </DropdownMenu.Item>
+            ) : (
+              <>
+                <DropdownMenu.Item className={actionClass} onSelect={() => updateTab(tab.id, { pinned: !tab.pinned })}>
+                  {tab.pinned ? <PinOff className="size-3.5" /> : <Pin className="size-3.5" />}
+                  {tab.pinned ? 'Unpin query' : 'Pin query'}
+                </DropdownMenu.Item>
+                <DropdownMenu.Item className={actionClass} disabled={tab.running} onSelect={() => archiveTab(tab.id)}>
+                  <Archive className="size-3.5" /> Archive query
+                </DropdownMenu.Item>
+              </>
+            )}
+            <DropdownMenu.Item className={cn(actionClass, 'text-destructive')} disabled={tab.running} onSelect={remove}>
+              <Trash2 className="size-3.5" /> Delete query
+            </DropdownMenu.Item>
+          </DropdownMenu.Content>
+        </DropdownMenu.Portal>
+      </DropdownMenu.Root>
+    </div>
+  )
+}
+
+function timeSince(at: number, now: number) {
+  const minutes = Math.max(0, Math.floor((now - at) / 60_000))
+  if (!minutes) return 'now'
+  if (minutes < 60) return `${minutes}m`
+  if (minutes < 1_440) return `${Math.floor(minutes / 60)}h`
+  return `${Math.floor(minutes / 1_440)}d`
+}
+
+export function Schema({ conn }: { conn: Conn }) {
   const tree = useApp((s) => s.trees[conn.id])
   const [filter, setFilter] = useState('')
   const term = filter.trim().toLowerCase()
@@ -375,14 +580,15 @@ export function Explorer({ conn }: { conn: Conn }) {
         .filter((g) => g.children?.length)
     : tree?.nodes
   return (
-    <aside
-      aria-label="Schema"
-      className="flex h-full w-60 shrink-0 flex-col gap-2 rounded-[19px] bg-card p-3 shadow-xs max-[1180px]:absolute max-[1180px]:right-0 max-[1180px]:z-20 max-[1180px]:shadow-xl"
-    >
-      <div className="flex items-center gap-1 pl-2">
-        <span className="flex-1 truncate font-display text-lg font-semibold" title={conn.name}>
-          Schema
-        </span>
+    <>
+      <div className="flex items-center gap-1">
+        <Input
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+          placeholder="Filter objects…"
+          aria-label="Filter objects"
+          className="h-9 rounded-xl border-transparent bg-muted text-xs shadow-none md:text-xs dark:bg-muted"
+        />
         <Button
           variant="ghost"
           size="icon-xs"
@@ -392,17 +598,7 @@ export function Explorer({ conn }: { conn: Conn }) {
         >
           <RefreshCw />
         </Button>
-        <Button variant="ghost" size="icon-xs" aria-label="Close schema" onClick={() => showExplorer(false)}>
-          <X />
-        </Button>
       </div>
-      <Input
-        value={filter}
-        onChange={(e) => setFilter(e.target.value)}
-        placeholder="Filter objects…"
-        aria-label="Filter objects"
-        className="h-9 rounded-xl border-transparent bg-muted text-xs shadow-none md:text-xs dark:bg-muted"
-      />
       <div className="min-h-0 flex-1 overflow-auto text-xs text-muted-foreground [overflow-anchor:none]">
         {tree?.loading && <p>Loading…</p>}
         {tree?.error && <p className="whitespace-pre-wrap break-words text-destructive">{tree.error}</p>}
@@ -419,7 +615,7 @@ export function Explorer({ conn }: { conn: Conn }) {
         ))}
       </div>
       <p className="text-center text-[11px] text-muted-foreground">Double-click to open a query</p>
-    </aside>
+    </>
   )
 }
 

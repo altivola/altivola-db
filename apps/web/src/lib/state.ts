@@ -26,6 +26,9 @@ export type QTab = {
   title?: string
   autoTitle?: string
   used?: number
+  archivedAt?: number
+  pinned?: boolean
+  lastRun?: { at: number; status: 'success' | 'failed' | 'canceled' }
   results: Result[]
   rtab: number
   totalMs?: number
@@ -38,7 +41,10 @@ export type QTab = {
 
 type TreeState = { loading?: boolean; nodes?: TreeNode[]; error?: string }
 
-type SavedTab = Pick<QTab, 'id' | 'connId' | 'db' | 'text' | 'title' | 'autoTitle' | 'used'>
+type SavedTab = Pick<
+  QTab,
+  'id' | 'connId' | 'db' | 'text' | 'title' | 'autoTitle' | 'used' | 'archivedAt' | 'pinned' | 'lastRun'
+>
 
 type State = {
   conns: Conn[]
@@ -50,9 +56,14 @@ type State = {
   tabs: QTab[]
   active: string | null
   explorer: boolean
+  rightPane: 'schema' | 'execution'
+  inspectedRun?: { tabId: string; number: number }
   activeObject: string | null
   dialog: 'history' | 'transfer' | null
   limit: number
+  editorFontSize: number
+  zoom: number
+  queryTimeouts: Record<string, number>
   view: 'grid' | 'json'
 }
 
@@ -71,9 +82,13 @@ export const useApp = create<State>(() => ({
   })),
   active: storage.get<string | null>('qtab', null),
   explorer: storage.get('explorer', window.innerWidth >= 1180),
+  rightPane: 'schema',
   activeObject: null,
   dialog: null,
   limit: storage.get('limit', 500),
+  editorFontSize: storage.get('editor-font-size', 13),
+  zoom: storage.get('app-zoom', 100),
+  queryTimeouts: storage.get('query-timeouts', {}),
   view: 'grid',
 }))
 
@@ -84,7 +99,18 @@ function saveTabs() {
   const { tabs, active } = get()
   storage.set(
     'qtabs',
-    tabs.map(({ id, connId, db, text, title, autoTitle, used }) => ({ id, connId, db, text, title, autoTitle, used })),
+    tabs.map(({ id, connId, db, text, title, autoTitle, used, archivedAt, pinned, lastRun }) => ({
+      id,
+      connId,
+      db,
+      text,
+      title,
+      autoTitle,
+      used,
+      archivedAt,
+      pinned,
+      lastRun,
+    })),
   )
   storage.set('qtab', active)
 }
@@ -133,7 +159,16 @@ export function updateTab(id: string, patch: Partial<QTab> | ((t: QTab) => Parti
   set((s) => ({
     tabs: s.tabs.map((t) => (t.id === id ? { ...t, ...(typeof patch === 'function' ? patch(t) : patch) } : t)),
   }))
-  if (typeof patch === 'function' || 'text' in patch || 'title' in patch || 'autoTitle' in patch || 'db' in patch)
+  if (
+    typeof patch === 'function' ||
+    'text' in patch ||
+    'title' in patch ||
+    'autoTitle' in patch ||
+    'db' in patch ||
+    'used' in patch ||
+    'pinned' in patch ||
+    'lastRun' in patch
+  )
     saveTabs()
 }
 
@@ -146,7 +181,8 @@ export async function loadConnections() {
       for (const tab of s.tabs) {
         if (!conns.some((c) => c.id === tab.connId)) storage.remove(savedRunsKey(tab.id))
       }
-      const active = tabs.some((t) => t.id === s.active) ? s.active : (tabs[tabs.length - 1]?.id ?? null)
+      const openTabs = tabs.filter((t) => !t.archivedAt)
+      const active = openTabs.some((t) => t.id === s.active) ? s.active : (openTabs.at(-1)?.id ?? null)
       return { conns, tabs, active, loaded: true, loadError: undefined }
     })
     saveTabs()
@@ -205,10 +241,27 @@ export function showExplorer(explorer: boolean) {
   set({ explorer })
 }
 
+export function openSchema() {
+  set({ rightPane: 'schema' })
+  showExplorer(true)
+}
+
+export function inspectRun(tabId: string, number: number) {
+  set({ rightPane: 'execution', inspectedRun: { tabId, number } })
+  showExplorer(true)
+}
+
+export function setRightPane(rightPane: State['rightPane']) {
+  set({ rightPane, inspectedRun: undefined })
+}
+
 export function activateTab(id: string) {
   const tab = get().tabs.find((t) => t.id === id)
   if (!tab) return
-  set((s) => ({ active: id, tabs: s.tabs.map((t) => (t.id === id ? { ...t, used: Date.now() } : t)) }))
+  set((s) => ({
+    active: id,
+    tabs: s.tabs.map((t) => (t.id === id ? { ...t, archivedAt: undefined, used: Date.now() } : t)),
+  }))
   saveTabs()
   const c = activeConn()
   if (c && !get().trees[c.id]) void loadTree(c)
@@ -234,18 +287,41 @@ export function newTab(conn: Conn, text = '', database?: string, title?: string)
   return tab
 }
 
-export function closeTab(id: string) {
-  storage.remove(savedRunsKey(id))
-  set((s) => {
-    const i = s.tabs.findIndex((t) => t.id === id)
-    if (i < 0) return {}
-    const tabs = s.tabs.filter((t) => t.id !== id)
-    const sameConnection = tabs.filter((t) => t.connId === s.tabs[i]?.connId)
-    const recent = sameConnection.sort((a, b) => (b.used ?? 0) - (a.used ?? 0))[0]
-    const active = s.active === id ? (recent?.id ?? tabs[i]?.id ?? tabs[i - 1]?.id ?? null) : s.active
-    return { tabs, active }
+function nextOpenQuery(tabs: QTab[], current: QTab) {
+  return (
+    tabs
+      .filter((tab) => !tab.archivedAt && tab.id !== current.id)
+      .sort(
+        (a, b) =>
+          Number(b.connId === current.connId) - Number(a.connId === current.connId) || (b.used ?? 0) - (a.used ?? 0),
+      )[0]?.id ?? null
+  )
+}
+
+export function archiveTab(id: string) {
+  const state = get()
+  const tab = state.tabs.find((t) => t.id === id)
+  if (!tab || tab.archivedAt || tab.running) return
+  if (Object.values(tab.pending).some(pendingCount)) {
+    toast.error('Submit or revert pending grid edits before archiving.')
+    return
+  }
+  set({
+    tabs: state.tabs.map((t) => (t.id === id ? { ...t, archivedAt: Date.now() } : t)),
+    active: state.active === id ? nextOpenQuery(state.tabs, tab) : state.active,
   })
   saveTabs()
+}
+
+export function closeTab(id: string) {
+  const state = get()
+  const tab = state.tabs.find((t) => t.id === id)
+  if (!tab || tab.running) return
+  const tabs = state.tabs.filter((t) => t.id !== id)
+  const active = state.active === id ? nextOpenQuery(tabs, tab) : state.active
+  set({ tabs, active })
+  saveTabs()
+  storage.remove(savedRunsKey(id))
 }
 
 /** Shows a query tab of conn, opening one when it has none, and expands it in the tree. */
@@ -253,7 +329,7 @@ export function selectConnection(conn: Conn, { expand = true } = {}) {
   const cur = activeTab()
   if (!cur || cur.connId !== conn.id) {
     const mine = get()
-      .tabs.filter((t) => t.connId === conn.id)
+      .tabs.filter((t) => t.connId === conn.id && !t.archivedAt)
       .sort((a, b) => (b.used ?? 0) - (a.used ?? 0))[0]
     if (mine) activateTab(mine.id)
     else newTab(conn)
@@ -271,6 +347,28 @@ export function setDatabase(name: string) {
 export function setLimit(limit: number) {
   storage.set('limit', limit)
   set({ limit })
+}
+
+export const rowLimits = [100, 500, 1000, 5000, 20000]
+
+export function setEditorFontSize(editorFontSize: number) {
+  storage.set('editor-font-size', editorFontSize)
+  set({ editorFontSize })
+}
+
+export const zoomLevels = [75, 80, 90, 100, 110, 125, 150]
+
+export function setZoom(zoom: number) {
+  storage.set('app-zoom', zoom)
+  set({ zoom })
+}
+
+export function setQueryTimeout(connId: string, seconds: number) {
+  const queryTimeouts = { ...get().queryTimeouts }
+  if (seconds) queryTimeouts[connId] = seconds
+  else delete queryTimeouts[connId]
+  storage.set('query-timeouts', queryTimeouts)
+  set({ queryTimeouts })
 }
 
 export function pendingCount(p: Pending | undefined): number {
@@ -307,7 +405,7 @@ export async function runQuery(
   { explain = false, analyze = false, keepPending = false } = {},
 ) {
   const conn = get().conns.find((c) => c.id === tab.connId)
-  if (!conn || running.has(tab.id)) return
+  if (!conn || tab.archivedAt || running.has(tab.id)) return
   if (!query.trim()) {
     toast('Nothing to run')
     return
@@ -316,8 +414,17 @@ export async function runQuery(
   if (dirty && !keepPending && !confirm('Discard the unsaved changes in the results?')) return
   const ctrl = new AbortController()
   running.set(tab.id, ctrl)
-  updateTab(tab.id, { running: true })
+  updateTab(tab.id, { running: true, used: Date.now() })
   const start = performance.now()
+  const timeoutSeconds = get().queryTimeouts[conn.id] ?? 0
+  let timedOut = false
+  const timer =
+    timeoutSeconds > 0
+      ? window.setTimeout(() => {
+          timedOut = true
+          ctrl.abort()
+        }, timeoutSeconds * 1000)
+      : undefined
   let results: Result[]
   const database = hasDbSelect(conn) ? tab.db : ''
   try {
@@ -335,7 +442,7 @@ export async function runQuery(
   } catch (e) {
     results = [
       {
-        error: message(e),
+        error: timedOut ? `Request timed out after ${timeoutSeconds}s` : message(e),
         statement: query,
         columns: [],
         rows: [],
@@ -345,6 +452,7 @@ export async function runQuery(
       },
     ]
   } finally {
+    window.clearTimeout(timer)
     running.delete(tab.id)
     updateTab(tab.id, { running: false })
   }
@@ -354,6 +462,16 @@ export async function runQuery(
   const lastSavedNumber = Math.max(0, ...(current.savedRuns ?? []).map((r) => r.number))
   showResults(tab.id, results, ms)
   updateTab(tab.id, {
+    lastRun: {
+      at: Date.now(),
+      status: timedOut
+        ? 'failed'
+        : ctrl.signal.aborted
+          ? 'canceled'
+          : results.some((r) => r.error)
+            ? 'failed'
+            : 'success',
+    },
     runs: captureRun(
       current.runs ?? [],
       query,

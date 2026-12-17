@@ -2,7 +2,7 @@ import { cn } from 'cn'
 import { Dialog as DialogPrimitive } from 'radix-ui'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Conn, TreeNode } from '@/lib/api'
-import { activateTab, activeConn, openDialog, queryTitle, selectConnection, useApp } from '@/lib/state'
+import { activateTab, activeConn, newTab, openDialog, queryTitle, selectConnection, useApp } from '@/lib/state'
 import { currentTheme, setTheme } from '@/lib/theme'
 import { KindIcon, revealObject } from './sidebar'
 
@@ -25,10 +25,12 @@ export function CommandPalette({
   open,
   onOpenChange,
   onNewConnection,
+  pickConnection = false,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   onNewConnection: () => void
+  pickConnection?: boolean
 }) {
   const conns = useApp((s) => s.conns)
   const tabs = useApp((s) => s.tabs)
@@ -40,6 +42,18 @@ export function CommandPalette({
 
   const items = useMemo(() => {
     if (!open) return []
+    if (pickConnection) {
+      return [...conns]
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map((conn) => ({
+          key: conn.id,
+          label: conn.name,
+          hint: conn.readOnly ? `${conn.kind}, read-only` : conn.kind,
+          kind: conn.kind,
+          text: `${conn.name} ${conn.kind}`.toLowerCase(),
+          run: () => newTab(conn),
+        }))
+    }
     const out: Item[] = []
     const conn = current
     const commands: Item[] = [
@@ -76,8 +90,8 @@ export function CommandPalette({
       out.push({
         key: `q:${t.id}`,
         label,
-        hint: `Query · ${c.name}`,
-        text: `${label} ${t.text} ${c.name} ${t.db}`.toLowerCase(),
+        hint: `${t.archivedAt ? 'Restore archived query' : 'Query'} · ${c.name}`,
+        text: `${label} ${t.text} ${c.name} ${t.db} ${t.archivedAt ? 'archived' : ''}`.toLowerCase(),
         run: () => activateTab(t.id),
       })
     }
@@ -100,13 +114,13 @@ export function CommandPalette({
       }
     }
     return [...commands.map((x) => ({ ...x, text: `${x.label} ${x.text}`.toLowerCase() })), ...out]
-  }, [open, conns, trees, onNewConnection, tabs, current])
+  }, [open, conns, trees, onNewConnection, tabs, current, pickConnection])
 
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
   const shown = (words.length ? items.filter((x) => matches(x, words)) : items).slice(0, 60)
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a new query starts at the top
-  useEffect(() => setIndex(0), [query])
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new search starts at the top
+  useEffect(() => setIndex(0), [query, pickConnection])
   useEffect(() => {
     if (!open) setQuery('')
   }, [open])
@@ -125,22 +139,22 @@ export function CommandPalette({
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/40" />
         <DialogPrimitive.Content
-          className="fixed top-[12vh] left-1/2 z-50 flex max-h-[70vh] w-[min(640px,calc(100%-2rem))] -translate-x-1/2 flex-col overflow-hidden rounded-xl border bg-popover text-popover-foreground shadow-2xl outline-none"
+          className="fixed top-[calc(var(--workspace-height)*0.12)] left-1/2 z-50 flex max-h-[calc(var(--workspace-height)*0.7)] w-[min(640px,calc(100%-2rem))] -translate-x-1/2 flex-col overflow-hidden rounded-xl border bg-popover text-popover-foreground shadow-2xl outline-none"
           aria-describedby={undefined}
         >
-          <DialogPrimitive.Title className="sr-only">Jump to</DialogPrimitive.Title>
+          <DialogPrimitive.Title className="sr-only">{pickConnection ? 'New query' : 'Jump to'}</DialogPrimitive.Title>
           <input
             // biome-ignore lint/a11y/noAutofocus: the palette exists to be typed into
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Find queries, tables or commands"
-            aria-label="Jump to"
+            placeholder={pickConnection ? 'Find a project or database connection' : 'Find queries, tables or commands'}
+            aria-label={pickConnection ? 'Choose a database connection' : 'Jump to'}
             className="h-12 border-b bg-transparent px-4 text-sm outline-none placeholder:text-muted-foreground"
             onKeyDown={(e) => {
               if (e.key === 'ArrowDown') {
                 e.preventDefault()
-                setIndex((i) => Math.min(i + 1, shown.length - 1))
+                setIndex((i) => Math.min(i + 1, Math.max(0, shown.length - 1)))
               } else if (e.key === 'ArrowUp') {
                 e.preventDefault()
                 setIndex((i) => Math.max(i - 1, 0))
@@ -153,7 +167,9 @@ export function CommandPalette({
           <div ref={list} className="min-h-0 flex-1 overflow-auto p-1.5" role="listbox" aria-label="Results">
             {!shown.length && (
               <p className="px-3 py-6 text-center text-sm text-muted-foreground">
-                Nothing found. Tables show up here once their connection has been opened.
+                {pickConnection
+                  ? 'No matching connections.'
+                  : 'Nothing found. Tables show up here once their connection has been opened.'}
               </p>
             )}
             {shown.map((item, i) => (
@@ -184,7 +200,7 @@ export function CommandPalette({
           </div>
           <div className="flex gap-4 border-t px-4 py-2 text-[11px] text-muted-foreground">
             <span>↑↓ move</span>
-            <span>↵ open</span>
+            <span>↵ {pickConnection ? 'create query' : 'open'}</span>
             <span>esc close</span>
           </div>
         </DialogPrimitive.Content>

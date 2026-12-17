@@ -229,6 +229,8 @@ export function createMcpServer(store: Store, dbs: Manager, version: string) {
         ...(database ? { database } : {}),
         query,
         source: 'mcp',
+        rows: results.reduce((sum, result) => sum + result.rows.length, 0),
+        truncated: results.some((result) => result.truncated),
         at: new Date().toISOString(),
         ms: Math.round(performance.now() - start),
         ...(error ? { error } : {}),

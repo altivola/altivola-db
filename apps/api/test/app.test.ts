@@ -128,8 +128,20 @@ describe('mcp', () => {
         body: JSON.stringify({ query, title: 'My favorites' }),
       })
       expect(await result.json()).toMatchObject({ title: 'Browse books' })
+      store.addHistory({ connId: id, source: 'ui', at: new Date().toISOString(), ms: 12, query: 'legacy SQL' })
+      const activity = await call('/api/activity')
+      expect(activity.status).toBe(200)
+      const entries = (await activity.json()) as unknown[]
+      expect(entries).toMatchObject([
+        { connId: id, source: 'ui', failed: false },
+        { connId: id, source: 'ui', failed: false, rows: 1, truncated: false },
+        { connId: id, source: 'mcp', failed: false, rows: 1, truncated: false },
+        { connId: id, source: 'mcp', failed: false, rows: 1, truncated: false },
+      ])
+      expect(entries[0]).not.toHaveProperty('rows')
+      expect(entries[0]).not.toHaveProperty('query')
       const history = await call(`/api/history?conn=${id}`)
-      expect(await history.json()).toMatchObject([
+      expect(((await history.json()) as unknown[]).slice(1)).toMatchObject([
         { title: 'My favorites', source: 'ui', query },
         { title: 'Browse books', source: 'mcp', query },
         { title: 'Library overview', source: 'mcp', query },

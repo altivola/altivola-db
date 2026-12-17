@@ -65,7 +65,7 @@ const highlight = HighlightStyle.define([
 ])
 
 const theme = EditorView.theme({
-  '&': { height: '100%', fontSize: '13px', backgroundColor: 'var(--card)', color: 'var(--foreground)' },
+  '&': { height: '100%', fontSize: 'inherit', backgroundColor: 'var(--card)', color: 'var(--foreground)' },
   '.cm-scroller': { fontFamily: 'var(--font-mono)', lineHeight: '1.75' },
   '.cm-content': { caretColor: 'var(--foreground)', padding: '8px 0' },
   '.cm-gutters': {
@@ -133,6 +133,7 @@ export function QueryEditor({ onRun }: { onRun: (mode: 'block' | 'all') => void 
   const tab = useApp((s) => s.tabs.find((x) => x.id === s.active))
   const kind = useApp((s) => s.conns.find((c) => c.id === tab?.connId)?.kind)
   const tabId = tab?.id
+  const fontSize = useApp((s) => s.editorFontSize)
 
   useEffect(() => {
     if (!host.current) return
@@ -213,5 +214,5 @@ export function QueryEditor({ onRun }: { onRun: (mode: 'block' | 'all') => void 
     view.contentDOM.setAttribute('contenteditable', tabId ? 'true' : 'false')
   }, [tabId, kind])
 
-  return <div ref={host} className="h-full overflow-hidden" />
+  return <div ref={host} style={{ fontSize }} className="h-full overflow-hidden" />
 }

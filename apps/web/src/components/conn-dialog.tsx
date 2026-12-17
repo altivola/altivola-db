@@ -53,7 +53,13 @@ export function ConnDialog({ conn, onClose }: { conn?: Conn; onClose: () => void
   }
 
   async function remove() {
-    if (!conn || !confirm(`Delete connection "${conn.name}"? Its query tabs are closed too.`)) return
+    if (
+      !conn ||
+      !confirm(
+        `Delete connection "${conn.name}"? Its open and archived queries and their saved runs will also be deleted.`,
+      )
+    )
+      return
     try {
       await api.connections.remove({ id: conn.id })
       for (const t of useApp.getState().tabs.filter((x) => x.connId === conn.id)) closeTab(t.id)

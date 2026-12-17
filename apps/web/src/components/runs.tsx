@@ -2,7 +2,7 @@ import { Bookmark, GitCompare, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { compareRows, keyOptions, type Run, type Snapshot } from '@/lib/analysis'
-import { type QTab, queryTitle, timelineRuns, toggleSavedRun, updateTab } from '@/lib/state'
+import { inspectRun, type QTab, queryTitle, timelineRuns, toggleSavedRun, updateTab } from '@/lib/state'
 import { editor } from './editor'
 import { Button } from './ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog'
@@ -150,7 +150,7 @@ export function Runs({ tab, onClose }: { tab: QTab; onClose: () => void }) {
   }
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[88dvh] overflow-auto rounded-2xl sm:max-w-5xl">
+      <DialogContent className="max-h-[calc(var(--workspace-height)*0.88)] overflow-auto rounded-2xl sm:max-w-5xl">
         <DialogHeader>
           <DialogTitle>Runs · {queryTitle(tab)}</DialogTitle>
           <DialogDescription>
@@ -224,6 +224,16 @@ export function Runs({ tab, onClose }: { tab: QTab; onClose: () => void }) {
                     → #{run.number}
                   </label>
                 )}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    inspectRun(tab.id, run.number)
+                    onClose()
+                  }}
+                >
+                  Inspect run
+                </Button>
                 <Button
                   variant="ghost"
                   size="sm"

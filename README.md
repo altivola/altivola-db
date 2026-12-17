@@ -2,7 +2,7 @@
 
 Pichy DB is a free desktop database client for Apple Silicon Macs and Windows x64. It runs locally and includes an MCP server for AI agents.
 
-Open a query under its connection on the left. Check columns in **Schema** on the right while your SQL and results stay in view. Select cells for totals, pin a column or turn the results into a chart.
+Open, pin or archive queries under their connections. Use **Schema** to browse database objects and **Execution** to see what ran alongside the result grid. Open **Query activity** to review local execution history by connection and source.
 
 ![Pichy DB showing orders by city with data bars, saved queries and the orders schema](docs/screenshot.png)
 

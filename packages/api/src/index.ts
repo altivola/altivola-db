@@ -152,6 +152,8 @@ const connections = {
         ...(input.database ? { database: input.database } : {}),
         query: input.query,
         source: 'ui',
+        rows: results.reduce((sum, result) => sum + result.rows.length, 0),
+        truncated: results.some((result) => result.truncated),
         at: new Date().toISOString(),
         ms: Math.round(performance.now() - start),
         ...(error ? { error } : {}),
@@ -309,6 +311,33 @@ export const router = {
     .handler(() => ({ ok: true })),
   connections,
   transfer,
+  activity: pub
+    .route({ method: 'GET', path: '/activity', summary: 'Local query execution metrics', tags: ['query'] })
+    .input(z.object({}))
+    .output(
+      z.array(
+        z.object({
+          connId: z.string(),
+          source: z.enum(['ui', 'mcp']),
+          at: z.string(),
+          ms: z.number(),
+          failed: z.boolean(),
+          rows: z.number().optional(),
+          truncated: z.boolean().optional(),
+        }),
+      ),
+    )
+    .handler(({ context }) =>
+      context.store.history('', 2000).map(({ connId, source, at, ms, error, rows, truncated }) => ({
+        connId,
+        source,
+        at,
+        ms,
+        failed: Boolean(error),
+        rows,
+        truncated,
+      })),
+    ),
   history: pub
     .route({ method: 'GET', path: '/history', summary: 'Recent statements, newest first', tags: ['query'] })
     .input(z.object({ conn: z.string().default('') }))

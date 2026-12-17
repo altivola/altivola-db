@@ -10,9 +10,11 @@ import {
   activeConn,
   cancelRun,
   hasDbSelect,
+  inspectRun,
   openDialog,
   type QTab,
   queryTitle,
+  rowLimits,
   runQuery,
   setDatabase,
   setLimit,
@@ -27,8 +29,6 @@ import { Runs } from './runs'
 import { StatusDot } from './sidebar'
 import { TransferDialog } from './transfer-dialog'
 import { Welcome } from './welcome'
-
-const limits = [100, 500, 1000, 5000, 20000]
 
 function run(mode: 'block' | 'all' | 'explain', analyze = false) {
   const s = useApp.getState()
@@ -53,7 +53,7 @@ export function Workspace({ onAdd }: { onAdd: () => void }) {
         <ResizablePanelGroup orientation="vertical" id="altivola-db-editor">
           <ResizablePanel defaultSize="45%" minSize="202px">
             <div className="flex h-full flex-col overflow-hidden rounded-[19px] bg-card shadow-xs">
-              <TopBar tab={tab} conn={conn} />
+              <TopBar key={tab?.id} tab={tab} conn={conn} />
               <div className="min-h-0 flex-1">
                 <QueryEditor onRun={(mode) => run(mode)} />
               </div>
@@ -74,9 +74,10 @@ export function Workspace({ onAdd }: { onAdd: () => void }) {
 
 function TopBar({ tab, conn }: { tab: QTab | undefined; conn: Conn | undefined }) {
   const [timeline, setTimeline] = useState(false)
+  const runs = tab ? timelineRuns(tab) : []
   const busy = !!tab?.running
   return (
-    <div className="flex items-center gap-3 border-b px-4 py-3">
+    <div className="@container flex items-center gap-3 border-b px-4 py-3">
       <div className="min-w-0 flex-1">
         {tab ? (
           <input
@@ -124,8 +125,38 @@ function TopBar({ tab, conn }: { tab: QTab | undefined; conn: Conn | undefined }
       </div>
       {tab && (
         <>
+          {runs.length > 1 && (
+            <fieldset className="hidden min-w-0 shrink-0 items-center @[540px]:flex">
+              <legend className="sr-only">Jump to a recent run</legend>
+              {runs
+                .slice(0, 6)
+                .reverse()
+                .map((entry) => {
+                  const failed = entry.results.some((result) => result.error)
+                  const saved = tab.savedRuns?.some((run) => run.number === entry.number)
+                  const description = `Run #${entry.number}${failed ? ', failed' : ''}${saved ? ', saved' : ''}`
+                  return (
+                    <button
+                      key={entry.number}
+                      type="button"
+                      title={description}
+                      aria-label={description}
+                      onClick={() => inspectRun(tab.id, entry.number)}
+                      className="group grid h-8 w-4 place-items-center rounded-sm hover:bg-muted focus-visible:bg-muted focus-visible:outline-ring"
+                    >
+                      <span
+                        className={cn(
+                          'h-3 w-1 rounded-full bg-border group-hover:bg-muted-foreground',
+                          failed ? 'bg-destructive' : (saved || entry === runs[0]) && 'h-4 bg-primary/65',
+                        )}
+                      />
+                    </button>
+                  )
+                })}
+            </fieldset>
+          )}
           <Button variant="ghost" size="sm" onClick={() => setTimeline(true)}>
-            Runs {timelineRuns(tab).length || ''}
+            Runs {runs.length || ''}
           </Button>
           {timeline && <Runs key={tab.id} tab={tab} onClose={() => setTimeline(false)} />}
         </>
@@ -211,7 +242,7 @@ function EditorBar(props: {
       <Label className="gap-1.5 px-1 text-xs font-normal text-muted-foreground">
         Limit
         <select value={limit} onChange={(e) => setLimit(Number(e.target.value))} className={select}>
-          {limits.map((l) => (
+          {rowLimits.map((l) => (
             <option key={l} value={l}>
               {l}
             </option>

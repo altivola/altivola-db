@@ -8,7 +8,8 @@ Everything about Pichy DB (formerly altivola-db) in one page. For the short vers
   optional read-only flag. A name like `team/dev/app` puts the connection in a `team` folder in the sidebar.
 - **Schema** on the right shows schemas, tables and views (SQL), databases and collections (MongoDB), databases and keys (Redis),
   with a filter. S3 connections support object listings and metadata.
-- **Queries** live under each connection in the left sidebar. Each keeps its own editor and database between
+- **Queries** live under each connection in the left sidebar. Opening, creating or running a query moves it and
+  its connection and folder to the top of their lists. Each query keeps its own editor and database between
   sessions, with autocomplete for keywords, snippets (`sel` + Tab gives `select * from`), tables, columns (also after
   an alias, `c.`), Mongo collections, methods, fields and operators, and Redis commands.
 - **Results grid**: typed column headers, sort by column, NULLs marked, JSON view for documents, copy as CSV or JSON.
@@ -94,9 +95,25 @@ MongoDB dumps made by slimdb (`.mongo.gz`) import too.
 - For S3 and Cloudflare R2, see [Connect to object storage](../README.md#connect-to-object-storage).
 - Postgres `sslmode` works like it does in `psql`: `require` encrypts without checking the certificate.
 
+## Workspace settings and activity
+
+Use the gear below **Queries** to set the theme, editor font size, app zoom or default row limit. Set a request timeout
+per connection and use **Edit connection** to change its read-only setting. A timeout stops the client's wait and
+requests cancellation. It does not guarantee that a database has stopped or rolled back a statement.
+
+**Query activity** summarizes retained local history by date range, connection and source (Desktop or MCP).
+Rows and row-limit counts are available for newly recorded statements.
+
 ## Running queries
 
-Click **+** beside a connection to start a query. In **Schema**, click a table to inspect its columns.
+Click **New query** to find a connection by its project folder or database name, or click **+** beside a connection.
+Use the query row menu to pin a query at the top of its connection or move it to **Archived**.
+Archive keeps SQL and saved runs. Click an archived query to restore it, or use **Delete query** to remove it permanently.
+The query row shows an active run, a failure, or the time of the latest run. Opening a query keeps its last run time.
+
+In **Schema**, click a table to inspect its columns.
+PostgreSQL resolves unqualified names using the connection's `search_path`, which normally includes `public`.
+A preview opened from **Schema** uses the selected table's qualified name so it targets that exact table.
 You can keep several tables expanded. Click a table again to collapse it.
 Double-click to preview its rows. Double-click again to return to the same query and results. Use **Run** to refresh.
 If you changed the SQL, Pichy DB keeps your edits and opens a separate preview.
@@ -119,20 +136,24 @@ to copy the range. Hover a column heading to pin it to the left. **Chart** previ
 returned rows in query order. **Insights** shows nulls, distinct values and distributions.
 Both use the returned data before any pending edits.
 
-Each open query has its own **Runs** timeline. Select a run to view its executed text and results,
+Each open query has its own **Runs** timeline. The marks beside **Runs** open a recent run in the **Execution**
+inspector. It shows the connection, database selection, duration, row counts and executed query alongside the result grid. Select a run to view its executed text and results,
 or use **Restore query** to put that text and database selection back in the editor without executing.
 **Compare** starts with the previous run. Pick another baseline with **From**. Rows match by a unique
 primary key or ID when available. Choose a different unique column under **Match by** or use entire
 rows to ignore ordering while counting duplicates. A changed value needs a stable matching key.
 
 The timeline keeps the latest 10 runs in memory. Select **Save run** to keep a run's SQL and result preview
-in local storage across restarts. Use **Remove saved run** to delete that local copy. Closing the query
+in local storage across restarts. Use **Remove saved run** to delete that local copy. Deleting the query
 deletes all its saved runs. Only save previews you want to keep on this device.
 Each run keeps up to 16 results, 128 columns and 500 rows per result, subject to a shared size limit.
 The dialog flags partial results. Connection history remains separate.
 
 | Shortcut                  | Action                                                                                   |
 | ------------------------- | ---------------------------------------------------------------------------------------- |
+| Ctrl/Cmd + Plus / Minus   | Zoom the app in or out                                                                   |
+| Ctrl/Cmd + 0              | Reset app zoom                                                                           |
+| Ctrl/Cmd + R              | Reload the workspace. Query text and saved runs survive the reload.                      |
 | Ctrl/Cmd + K              | Find a query, connection, loaded table or command                                        |
 | Ctrl/Cmd + Enter          | Run the selection, or the block around the cursor (blocks are separated by a blank line) |
 | Ctrl/Cmd + Shift + Enter  | Run the whole editor                                                                     |
