@@ -3,7 +3,7 @@
 ## Commands
 
 - Dev: `pnpm dev` (API :7800 with the token `dev-token`, web :5173 with a proxy for `/rpc`, `/api` and `/files`).
-  Set `ALTIVOLA_DB_HOME` to a scratch folder so dev runs do not touch your real connections.
+  Set `PICHY_DB_HOME` to a scratch folder so dev runs do not touch your real connections.
 - CLI from source: `pnpm cli <command>`, e.g. `pnpm cli conn list`.
 - Before saying something is done: `pnpm exec biome ci . && pnpm typecheck && pnpm test && pnpm build`
 - After changing any procedure: `pnpm openapi` and commit `apps/api/openapi.json`.

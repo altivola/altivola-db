@@ -27,7 +27,7 @@ import {
 } from '../types.ts'
 import { firstString, type MongoCall, type MongoStmt, type MongoValue, parseMongo } from './mongo-parse.ts'
 
-export const appName = 'altivola-db'
+export const appName = 'pichy-db'
 
 /** Read options that keep BSON types (Int32, Double, Long, regex) instead of turning them into JavaScript numbers. */
 export const typedRead = { promoteValues: false, bsonRegExp: true } as const

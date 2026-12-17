@@ -57,7 +57,7 @@ const database = z
   .describe('MongoDB database, or Redis database number; defaults to the one in the connection URL')
 
 export function createMcpServer(store: Store, dbs: Manager, version: string) {
-  const server = new McpServer({ name: 'altivola-db', version })
+  const server = new McpServer({ name: 'pichy-db', version })
 
   // Tool calls still running, so the process waits for them before it closes the drivers.
   let running = 0

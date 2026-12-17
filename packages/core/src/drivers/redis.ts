@@ -36,7 +36,7 @@ async function connect(url: string): Promise<Client> {
   const c = createClient({
     url,
     RESP: 3,
-    name: 'altivola-db',
+    name: 'pichy-db',
     disableOfflineQueue: true,
     socket: {
       connectTimeout: 5000,

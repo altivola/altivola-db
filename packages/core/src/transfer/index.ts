@@ -38,7 +38,7 @@ export function checkDump(c: Conn, opt: CopyOptions) {
 
 /** A file name like "li3-dev-app-data-20261115-1304.dump". */
 export function dumpFileName(c: Pick<Conn, 'name' | 'kind'>, mode: string, now = new Date()): string {
-  let name = c.name.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[-.]+|[-.]+$/g, '') || 'altivola-db'
+  let name = c.name.replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[-.]+|[-.]+$/g, '') || 'pichy-db'
   if (mode && mode !== 'all') name += `-${mode}`
   const p = (n: number) => String(n).padStart(2, '0')
   name += `-${now.getFullYear()}${p(now.getMonth() + 1)}${p(now.getDate())}-${p(now.getHours())}${p(now.getMinutes())}`

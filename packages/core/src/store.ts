@@ -21,18 +21,20 @@ export class NotFoundError extends Error {
   }
 }
 
-/** $ALTIVOLA_DB_HOME, or the user config folder plus altivola-db. */
+/** New installs use pichy-db. Existing installs keep reading and writing their original directory. */
 export function defaultDir(): string {
-  if (process.env.ALTIVOLA_DB_HOME) return process.env.ALTIVOLA_DB_HOME
+  const override = process.env.PICHY_DB_HOME || process.env.ALTIVOLA_DB_HOME
+  if (override) return override
   const home = homedir()
-  switch (process.platform) {
-    case 'darwin':
-      return join(home, 'Library', 'Application Support', 'altivola-db')
-    case 'win32':
-      return join(process.env.APPDATA ?? join(home, 'AppData', 'Roaming'), 'altivola-db')
-    default:
-      return join(process.env.XDG_CONFIG_HOME ?? join(home, '.config'), 'altivola-db')
-  }
+  const config =
+    process.platform === 'darwin'
+      ? join(home, 'Library', 'Application Support')
+      : process.platform === 'win32'
+        ? (process.env.APPDATA ?? join(home, 'AppData', 'Roaming'))
+        : (process.env.XDG_CONFIG_HOME ?? join(home, '.config'))
+  const current = join(config, 'pichy-db')
+  const legacy = join(config, 'altivola-db')
+  return !existsSync(current) && existsSync(legacy) ? legacy : current
 }
 
 /** Guesses the connection kind from the URL scheme. */

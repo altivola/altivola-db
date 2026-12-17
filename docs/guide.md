@@ -1,6 +1,6 @@
 # Pichy DB guide
 
-Everything about Pichy DB (formerly altivola-db) in one page. For the short version, see the [README](../README.md).
+Everything about Pichy DB in one page. For the short version, see the [README](../README.md).
 
 ## Features
 
@@ -27,34 +27,23 @@ Everything about Pichy DB (formerly altivola-db) in one page. For the short vers
 ## Desktop app (macOS and Windows)
 
 Pichy DB is a desktop app. It runs its server inside the app, so it reaches whatever your computer reaches, VPN
-included. It uses `127.0.0.1:7791` by default, picks a free port if needed and keeps its data in `~/Library/Application Support/altivola-db`
-(macOS) or `%AppData%\altivola-db` (Windows). It checks for a new release when it starts and asks before it installs
+included. It uses `127.0.0.1:7791` by default, picks a free port if needed and, for new installs, keeps its data in `~/Library/Application Support/pichy-db`
+(macOS) or `%AppData%\pichy-db` (Windows). It checks for a new release when it starts and asks before it installs
 one.
 
 - **macOS (Apple Silicon):** download
-  [altivola-db-macos-arm64.dmg](https://github.com/pinguincharming/pichy-db/releases/latest/download/altivola-db-macos-arm64.dmg)
+  [pichy-db-macos-arm64.dmg](https://github.com/pinguincharming/pichy-db/releases/latest/download/pichy-db-macos-arm64.dmg)
   and drag the app to Applications. The app is ad hoc signed without Apple notarization.
   If macOS blocks it, check that it came from the official release before allowing it in Privacy & Security.
 - **Windows (x64):** download
-  [altivola-db-windows-x64-setup.exe](https://github.com/pinguincharming/pichy-db/releases/latest/download/altivola-db-windows-x64-setup.exe)
+  [pichy-db-windows-x64-setup.exe](https://github.com/pinguincharming/pichy-db/releases/latest/download/pichy-db-windows-x64-setup.exe)
   and run it. The installer is unsigned. If SmartScreen warns, click **More info**, then **Run anyway**.
 
 Dump, import and copy use `pg_dump`, `pg_restore` and `psql` from your machine. On macOS: `brew install libpq` (the
 app also looks in Homebrew's libpq folder). On Windows: install PostgreSQL's command line tools and add their `bin`
 folder to `PATH`.
 
-MCP for the macOS app: `claude mcp add altivola-db -- "/Applications/Pichy DB.app/Contents/MacOS/node"
-"/Applications/Pichy DB.app/Contents/Resources/server/altivola-db.js" mcp`. Before v0.4.1 the app was
-`/Applications/altivola-db.app`, and an app updated in place keeps that path. On Windows, point at `node.exe` and
-`server\altivola-db.js` in the folder the app was installed to. See [Use it with AI agents](#use-it-with-ai-agents-mcp)
-for other clients.
-
-### Coming from the Docker image
-
-Older versions also shipped a Docker image, which is no longer published. To move its connections into the desktop
-app on macOS, run `docker cp altivola-db:/data/connections.json ~/Library/Application\ Support/altivola-db/` (with the
-app closed), then change `host.docker.internal` back to `localhost` in that file. On Windows, copy the file to
-`%AppData%\altivola-db\` the same way.
+See [Use it with AI agents](#use-it-with-ai-agents-mcp) for MCP setup, or the [upgrade notes](upgrade.md) for older installations and Docker data.
 
 ### Build the desktop app from source
 
@@ -74,7 +63,7 @@ The connection file has the same format. Copy slimdb's file out of its container
 
 ```sh
 docker cp slimdb:/data/connections.json ./slimdb-connections.json
-altivola-db conn import ./slimdb-connections.json
+pichy-db conn import ./slimdb-connections.json
 rm ./slimdb-connections.json   # it holds passwords
 ```
 
@@ -247,27 +236,27 @@ Pick a Postgres or MongoDB connection and click **Dump / Import…**:
 ## Command line
 
 ```sh
-altivola-db                                   # the web UI on http://127.0.0.1:7789
-altivola-db conn add local-pg postgres://postgres:secret@localhost:5432/app
-altivola-db conn add --read-only prod-replica postgres://readonly@replica:5432/app
-altivola-db conn rename local-pg work/dev/app
-altivola-db conn list
-altivola-db conn import connections.json      # a slimdb or Pichy DB file
-altivola-db dump dev/app                      # writes dev-app-<date>.dump here
-altivola-db import dev-app-20261115-1304.dump local/app
-altivola-db copy dev/app local/app            # everything
-altivola-db copy --mode data --schema public dev/app local/app
-altivola-db mcp                               # the MCP server on stdio
+pichy-db                                   # the web UI on http://127.0.0.1:7789
+pichy-db conn add local-pg postgres://postgres:secret@localhost:5432/app
+pichy-db conn add --read-only prod-replica postgres://readonly@replica:5432/app
+pichy-db conn rename local-pg work/dev/app
+pichy-db conn list
+pichy-db conn import connections.json      # a slimdb or Pichy DB file
+pichy-db dump dev/app                      # writes dev-app-<date>.dump here
+pichy-db import dev-app-20261115-1304.dump local/app
+pichy-db copy dev/app local/app            # everything
+pichy-db copy --mode data --schema public dev/app local/app
+pichy-db mcp                               # the MCP server on stdio
 ```
 
-The desktop app does not put `altivola-db` on your `PATH`. Run it with the app's own Node, which uses the same
+The desktop app does not put `pichy-db` on your `PATH`. Run it with the app's own Node, which uses the same
 connections as the app:
 
 ```sh
-alias altivola-db='"/Applications/Pichy DB.app/Contents/MacOS/node" "/Applications/Pichy DB.app/Contents/Resources/server/altivola-db.js"'
+alias pichy-db='"/Applications/Pichy DB.app/Contents/MacOS/node" "/Applications/Pichy DB.app/Contents/Resources/server/pichy-db.js"'
 ```
 
-On Windows, use `node.exe` and `server\altivola-db.js` in the folder the app was installed to. From a clone of this
+On Windows, use `node.exe` and `server\pichy-db.js` in the folder the app was installed to. From a clone of this
 repo, `pnpm cli <command>` works too.
 
 ## Use it with AI agents (MCP)
@@ -281,14 +270,14 @@ repo, `pnpm cli <command>` works too.
 | `query`            | Run a query with an optional history title (100 rows by default, up to 1000) |
 | `explain`          | Query plan, optionally with analyze                                          |
 
-The MCP server is the app's own Node running `altivola-db.js mcp`. The paths below are for the macOS app; on Windows,
-use `node.exe` and `server\altivola-db.js` in the folder the app was installed to.
+The MCP server is the app's own Node running `pichy-db.js mcp`. The paths below are for the macOS app; on Windows,
+use `node.exe` and `server\pichy-db.js` in the folder the app was installed to.
 
 **Claude Code:**
 
 ```sh
-claude mcp add altivola-db -- "/Applications/Pichy DB.app/Contents/MacOS/node" \
-  "/Applications/Pichy DB.app/Contents/Resources/server/altivola-db.js" mcp
+claude mcp add pichy-db -- "/Applications/Pichy DB.app/Contents/MacOS/node" \
+  "/Applications/Pichy DB.app/Contents/Resources/server/pichy-db.js" mcp
 ```
 
 **Claude Desktop, Cursor and other clients** (JSON config):
@@ -296,9 +285,9 @@ claude mcp add altivola-db -- "/Applications/Pichy DB.app/Contents/MacOS/node" \
 ```json
 {
   "mcpServers": {
-    "altivola-db": {
+    "pichy-db": {
       "command": "/Applications/Pichy DB.app/Contents/MacOS/node",
-      "args": ["/Applications/Pichy DB.app/Contents/Resources/server/altivola-db.js", "mcp"]
+      "args": ["/Applications/Pichy DB.app/Contents/Resources/server/pichy-db.js", "mcp"]
     }
   }
 }
@@ -310,9 +299,9 @@ claude mcp add altivola-db -- "/Applications/Pichy DB.app/Contents/MacOS/node" \
 
 ## Where things are stored
 
-Connections and history live in your user config folder under `altivola-db/` (`~/Library/Application Support` on
+New installations keep connections and history in your user config folder under `pichy-db/` (`~/Library/Application Support` on
 macOS, `~/.config` on Linux, `%AppData%` on Windows), for the desktop app and the command line alike. Set
-`ALTIVOLA_DB_HOME` to use another folder. Connection URLs, passwords included, are stored in plain text in
+`PICHY_DB_HOME` to use another folder. Connection URLs, passwords included, are stored in plain text in
 `connections.json` with file mode 0600.
 
 ## Security notes
@@ -320,7 +309,7 @@ macOS, `~/.config` on Linux, `%AppData%` on Windows), for the desktop app and th
 - The server only answers requests for `localhost`/loopback hosts, which blocks DNS-rebinding attacks, and every API
   call needs a random token issued per run and put in the page, which blocks other websites from calling the API
   (CSRF).
-- `altivola-db serve` refuses to listen on a non-loopback address.
+- `pichy-db serve` refuses to listen on a non-loopback address.
 - The read-only flag sets `default_transaction_read_only` on Postgres, a read-only session on MySQL, read-only mode on
   SQLite, and refuses writing statements on SQL Server, write methods on MongoDB and write commands on Redis. It guards
   against mistakes; it is not a security boundary.
@@ -334,7 +323,7 @@ corepack enable
 pnpm install
 pnpm dev        # API on :7800, web on http://localhost:5173 (Vite, proxying /rpc, /api and /files)
 pnpm test       # unit tests, plus integration tests on real databases started by testcontainers
-pnpm build      # apps/api/dist/altivola-db.js with the web app next to it
+pnpm build      # apps/api/dist/pichy-db.js with the web app next to it
 pnpm cli conn list
 ```
 

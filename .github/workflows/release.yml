@@ -104,8 +104,10 @@ jobs:
         run: |
           app="apps/desktop/src-tauri/target/release/bundle/macos/Pichy DB.app"
           codesign --verify --deep --strict "$app"
-          version=$("$app/Contents/MacOS/node" "$app/Contents/Resources/server/altivola-db.js" version)
+          version=$("$app/Contents/MacOS/node" "$app/Contents/Resources/server/pichy-db.js" version)
           test "$version" = "${GITHUB_REF_NAME#v}"
+          legacy_version=$("$app/Contents/MacOS/node" "$app/Contents/Resources/server/altivola-db.js" version)
+          test "$legacy_version" = "$version"
       - name: Add a copy with a fixed name, for the README download links
         if: startsWith(github.ref, 'refs/tags/')
         env:
@@ -113,12 +115,13 @@ jobs:
         run: |
           bundle=apps/desktop/src-tauri/target/release/bundle
           if [ "$RUNNER_OS" = macOS ]; then
-            src=$(ls "$bundle"/dmg/*.dmg); name=altivola-db-macos-arm64.dmg
+            src=$(ls "$bundle"/dmg/*.dmg); suffix=macos-arm64.dmg
           else
-            src=$(ls "$bundle"/nsis/*-setup.exe); name=altivola-db-windows-x64-setup.exe
+            src=$(ls "$bundle"/nsis/*-setup.exe); suffix=windows-x64-setup.exe
           fi
-          cp "$src" "$name"
-          gh release upload "$GITHUB_REF_NAME" "$name" --clobber
+          cp "$src" "pichy-db-$suffix"
+          cp "$src" "altivola-db-$suffix"
+          gh release upload "$GITHUB_REF_NAME" "pichy-db-$suffix" "altivola-db-$suffix" --clobber
       - name: Keep the build (manual runs)
         if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         uses: actions/upload-artifact@v4

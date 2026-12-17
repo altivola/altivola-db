@@ -13,7 +13,7 @@ import {
   type TreeNode,
 } from '../types.ts'
 
-const cursorName = 'altivola_cursor'
+const cursorName = 'pichy_cursor'
 
 // Every value comes back as Postgres' own text form, exactly what psql prints.
 const asText = { getTypeParser: () => (v: string) => v }
@@ -53,7 +53,7 @@ export function pgConfig(url: string): pg.PoolConfig {
   if (/[?&]sslmode=/.test(url) && !/[?&]uselibpqcompat=/.test(url)) {
     connectionString += `${url.includes('?') ? '&' : '?'}uselibpqcompat=true`
   }
-  return { connectionString, application_name: 'altivola-db', connectionTimeoutMillis: 15_000 }
+  return { connectionString, application_name: 'pichy-db', connectionTimeoutMillis: 15_000 }
 }
 
 export function pgError(e: unknown): string {

@@ -3,10 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "ALTIVOLA_DB_TOKEN=dev-token tsx watch src/main.ts serve --no-browser --addr 127.0.0.1:7800",
+    "dev": "PICHY_DB_TOKEN=dev-token tsx watch src/main.ts serve --no-browser --addr 127.0.0.1:7800",
     "cli": "tsx src/main.ts",
     "build": "tsx scripts/build.ts",
-    "start": "node --enable-source-maps dist/altivola-db.js",
+    "start": "node --enable-source-maps dist/pichy-db.js",
     "openapi": "tsx scripts/openapi.ts",
     "typecheck": "tsc -p .",
     "test": "vitest run"

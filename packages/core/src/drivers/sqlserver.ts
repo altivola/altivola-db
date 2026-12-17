@@ -39,7 +39,7 @@ export function sqlServerConfig(raw: string): sql.config {
     encrypt: false,
     trustServerCertificate: false,
     useUTC: true,
-    appName: 'altivola-db',
+    appName: 'pichy-db',
   }
   const cfg: sql.config = {
     server: u.hostname.replace(/^\[(.*)\]$/, '$1') || 'localhost',

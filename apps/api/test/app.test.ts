@@ -12,7 +12,7 @@ import { createMcpServer } from '../src/mcp.ts'
 function setup() {
   const store = new Store(mkdtempSync(join(tmpdir(), 'altivola-db-')))
   const webDir = mkdtempSync(join(tmpdir(), 'altivola-db-web-'))
-  writeFileSync(join(webDir, 'index.html'), '<meta name="altivola-db-token" content="%ALTIVOLA_DB_TOKEN%">')
+  writeFileSync(join(webDir, 'index.html'), '<meta name="pichy-db-token" content="%PICHY_DB_TOKEN%">')
   mkdirSync(join(webDir, 'assets'))
   writeFileSync(join(webDir, 'assets', 'app.js'), 'console.log(1)')
   const dbs = new Manager()
@@ -40,6 +40,9 @@ describe('web server', () => {
     expect((await call('/api/health', { token: null })).status).toBe(401)
     expect((await call('/api/health', { token: 'wrong' })).status).toBe(401)
     expect(await (await call('/api/health')).json()).toEqual({ ok: true })
+    const legacy = await call('/api/health', { token: null, headers: { 'X-Altivola-Db-Token': 'secret' } })
+    expect(legacy.status).toBe(200)
+
     expect((await call('/rpc/health', { method: 'POST', token: null })).status).toBe(401)
     // The docs page holds no data.
     expect((await call('/api', { token: null })).status).toBe(200)

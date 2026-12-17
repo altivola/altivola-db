@@ -4,8 +4,8 @@ import { RPCLink } from '@orpc/client/fetch'
 import type { InferRouterOutputs, RouterClient } from '@orpc/server'
 
 /** The per-run token the server put in the page. Every API call sends it. */
-export const token = document.querySelector<HTMLMetaElement>('meta[name="altivola-db-token"]')?.content ?? ''
-export const tokenHeader = 'X-Altivola-Db-Token'
+export const token = document.querySelector<HTMLMetaElement>('meta[name="pichy-db-token"]')?.content ?? ''
+export const tokenHeader = 'X-Pichy-Db-Token'
 
 const link = new RPCLink({ url: `${window.location.origin}/rpc`, headers: { [tokenHeader]: token } })
 

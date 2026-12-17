@@ -120,7 +120,7 @@ fn main() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             tauri::async_runtime::spawn(check_for_update(app.handle().clone()));
-            let script = app.path().resource_dir()?.join("server").join("altivola-db.js");
+            let script = app.path().resource_dir()?.join("server").join("pichy-db.js");
             let (mut events, child) = app
                 .shell()
                 .sidecar("node")?
@@ -128,7 +128,7 @@ fn main() {
                     script.to_string_lossy().to_string(),
                     "serve".into(),
                     "--addr".into(),
-                    // Not 7789, the default of `altivola-db serve`. A taken port falls back to a free one.
+                    // Not 7789, the default of `pichy-db serve`. A taken port falls back to a free one.
                     "127.0.0.1:7791".into(),
                     "--no-browser".into(),
                 ])

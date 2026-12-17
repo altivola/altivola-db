@@ -47,7 +47,7 @@ const param = (v: Cell): string | number | null => (typeof v === 'boolean' ? (v 
  * with this check after each statement: json() on a bad string throws and
  * rolls the whole batch back.
  */
-const editCheck = `select case when changes() = 1 then 1 else json('altivola-db: edit check') end`
+const editCheck = `select case when changes() = 1 then 1 else json('pichy-db: edit check') end`
 
 export class D1Client {
   private base: string

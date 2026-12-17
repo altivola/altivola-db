@@ -15,7 +15,8 @@ import { ZodToJsonSchemaConverter } from '@orpc/zod/zod4'
 import { Hono, type Context as HonoContext } from 'hono'
 import { secureHeaders } from 'hono/secure-headers'
 
-export const tokenHeader = 'X-Altivola-Db-Token'
+export const tokenHeader = 'X-Pichy-Db-Token'
+const legacyTokenHeader = 'X-Altivola-Db-Token'
 export const openapiInfo = { title: 'Pichy DB API', version: '0.1.0' }
 
 export type Deps = Context & {
@@ -100,7 +101,10 @@ export function createApp(deps: Deps) {
     const guarded = path.startsWith('/rpc/') || path.startsWith('/api/') || path.startsWith('/files/')
     if (guarded && !open) {
       // A download is a plain link, which cannot send headers.
-      const given = c.req.header(tokenHeader) ?? (path.startsWith('/files/dump/') ? c.req.query('token') : undefined)
+      const given =
+        c.req.header(tokenHeader) ??
+        c.req.header(legacyTokenHeader) ??
+        (path.startsWith('/files/dump/') ? c.req.query('token') : undefined)
       if (!sameToken(given, token)) return c.json({ error: 'missing or wrong token, reload the page' }, 401)
     }
     await next()
@@ -186,7 +190,7 @@ export function createApp(deps: Deps) {
       throw toHttp(e)
     }
     const file = basename(c.req.query('file') ?? 'upload')
-    const dir = await mkdtemp(join(tmpdir(), 'altivola-db-import-'))
+    const dir = await mkdtemp(join(tmpdir(), 'pichy-db-import-'))
     const path = join(dir, 'upload')
     const cleanup = () => void rm(dir, { recursive: true, force: true })
     try {
@@ -212,7 +216,7 @@ export function createApp(deps: Deps) {
 
   if (webDir) {
     const root = normalize(webDir)
-    const index = async () => (await readFile(join(root, 'index.html'), 'utf8')).replace('%ALTIVOLA_DB_TOKEN%', token)
+    const index = async () => (await readFile(join(root, 'index.html'), 'utf8')).replace('%PICHY_DB_TOKEN%', token)
     app.get('*', async (c) => {
       const rel = decodeURIComponent(c.req.path).replace(/^\/+/, '')
       const file = normalize(join(root, rel))

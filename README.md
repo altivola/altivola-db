@@ -12,10 +12,10 @@ Connect to PostgreSQL, MySQL/MariaDB, SQLite, SQL Server, MongoDB, Redis and Clo
 
 ## Download
 
-|                           |                                                                                                                                                 |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| **macOS** (Apple Silicon) | [**altivola-db-macos-arm64.dmg**](https://github.com/pinguincharming/pichy-db/releases/latest/download/altivola-db-macos-arm64.dmg)             |
-| **Windows** (x64)         | [**altivola-db-windows-x64-setup.exe**](https://github.com/pinguincharming/pichy-db/releases/latest/download/altivola-db-windows-x64-setup.exe) |
+|                           |                                                                                                                                           |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| **macOS** (Apple Silicon) | [**pichy-db-macos-arm64.dmg**](https://github.com/pinguincharming/pichy-db/releases/latest/download/pichy-db-macos-arm64.dmg)             |
+| **Windows** (x64)         | [**pichy-db-windows-x64-setup.exe**](https://github.com/pinguincharming/pichy-db/releases/latest/download/pichy-db-windows-x64-setup.exe) |
 
 The Mac app is ad hoc signed without Apple notarization. The Windows installer is unsigned. On first launch:
 
@@ -24,8 +24,6 @@ The Mac app is ad hoc signed without Apple notarization. The Windows installer i
 
 On startup, the app checks for updates and asks before installing one. It verifies the update signature before installation.
 
-Pichy DB was previously called altivola-db. The CLI, Windows app, data folder and download filenames still use `altivola-db`.
-
 The first time you open it, **Try a sample database** adds a small SQLite library (authors, books, members and loans) with a query already running, so you can look around before connecting anything real.
 
 ## Use it with AI agents
@@ -33,11 +31,11 @@ The first time you open it, **Try a sample database** adds a small SQLite librar
 With the macOS app installed:
 
 ```sh
-claude mcp add altivola-db -- "/Applications/Pichy DB.app/Contents/MacOS/node" \
-  "/Applications/Pichy DB.app/Contents/Resources/server/altivola-db.js" mcp
+claude mcp add pichy-db -- "/Applications/Pichy DB.app/Contents/MacOS/node" \
+  "/Applications/Pichy DB.app/Contents/Resources/server/pichy-db.js" mcp
 ```
 
-An app installed before v0.4.1 and updated in place keeps the path `/Applications/altivola-db.app`.
+Using an existing installation? See [Upgrade notes](docs/upgrade.md).
 
 For Windows and other clients, see the [guide](docs/guide.md#use-it-with-ai-agents-mcp).
 

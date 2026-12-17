@@ -1,6 +1,6 @@
 {
   "$schema": "https://turbo.build/schema.json",
-  "globalPassThroughEnv": ["ALTIVOLA_DB_*", "API_URL"],
+  "globalPassThroughEnv": ["PICHY_DB_*", "ALTIVOLA_DB_*", "API_URL"],
   "tasks": {
     "dev": {
       "cache": false,

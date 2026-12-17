@@ -31,26 +31,26 @@ const defaultAddr = '127.0.0.1:7789'
 
 const usage = (
   dir: string,
-) => `Pichy DB (the altivola-db command): a slim database client for PostgreSQL, MySQL, SQLite, SQL Server, MongoDB, Redis and Cloudflare D1
+) => `Pichy DB (the pichy-db command): a slim database client for PostgreSQL, MySQL, SQLite, SQL Server, MongoDB, Redis and Cloudflare D1
 
 Usage:
-  altivola-db [serve] [--addr ${defaultAddr}] [--no-browser]   start the web UI
-  altivola-db mcp                                          run the MCP server on stdio
-  altivola-db conn list                                    list saved connections
-  altivola-db conn add [--read-only] <name> <url>          save a connection
-  altivola-db conn rename <name> <new-name>                rename a connection
-  altivola-db conn rm <name>                               delete a connection
-  altivola-db conn import <connections.json>               add the connections of a slimdb (or Pichy DB) file
-  altivola-db copy [--mode all|schema|data] [--schema a,b] [--yes] <source> <target>
+  pichy-db [serve] [--addr ${defaultAddr}] [--no-browser]   start the web UI
+  pichy-db mcp                                          run the MCP server on stdio
+  pichy-db conn list                                    list saved connections
+  pichy-db conn add [--read-only] <name> <url>          save a connection
+  pichy-db conn rename <name> <new-name>                rename a connection
+  pichy-db conn rm <name>                               delete a connection
+  pichy-db conn import <connections.json>               add the connections of a slimdb (or Pichy DB) file
+  pichy-db copy [--mode all|schema|data] [--schema a,b] [--yes] <source> <target>
                                                            copy a database into another connection
-  altivola-db dump [--mode all|schema|data] [--schema a,b] <conn> [file]
+  pichy-db dump [--mode all|schema|data] [--schema a,b] <conn> [file]
                                                            dump a database to a file (default: a dated name here)
-  altivola-db import [--mode all|schema|data] [--schema a,b] [--yes] <file> <conn>
+  pichy-db import [--mode all|schema|data] [--schema a,b] [--yes] <file> <conn>
                                                            load a dump file into a connection
-  altivola-db version
+  pichy-db version
 
 Connections and history are stored in ${dir}
-(override with ALTIVOLA_DB_HOME).
+(override with PICHY_DB_HOME).
 `
 
 const store = new Store()
@@ -96,7 +96,7 @@ async function main() {
     case 'copy': {
       const { opt, values, positionals } = transferArgs(rest)
       if (positionals.length !== 2)
-        throw new Error('usage: altivola-db copy [--mode all|schema|data] [--schema a,b] [--yes] <source> <target>')
+        throw new Error('usage: pichy-db copy [--mode all|schema|data] [--schema a,b] [--yes] <source> <target>')
       const src = store.conn(positionals[0] ?? '')
       const dst = store.conn(positionals[1] ?? '')
       if (!isLocalTarget(dst) && !values.yes)
@@ -112,7 +112,7 @@ async function main() {
     case 'dump': {
       const { opt, positionals } = transferArgs(rest)
       if (positionals.length < 1 || positionals.length > 2)
-        throw new Error('usage: altivola-db dump [--mode all|schema|data] [--schema a,b] <conn> [file]')
+        throw new Error('usage: pichy-db dump [--mode all|schema|data] [--schema a,b] <conn> [file]')
       const c = store.conn(positionals[0] ?? '')
       checkDump(c, opt)
       const path = positionals[1] || dumpFileName(c, opt.mode)
@@ -134,7 +134,7 @@ async function main() {
     case 'import': {
       const { opt, values, positionals } = transferArgs(rest)
       if (positionals.length !== 2)
-        throw new Error('usage: altivola-db import [--mode all|schema|data] [--schema a,b] [--yes] <file> <conn>')
+        throw new Error('usage: pichy-db import [--mode all|schema|data] [--schema a,b] [--yes] <file> <conn>')
       const c = store.conn(positionals[1] ?? '')
       if (!isLocalTarget(c) && !values.yes)
         throw new Error(`${JSON.stringify(c.name)} is not on this machine; pass --yes to overwrite it anyway`)
@@ -188,14 +188,14 @@ function connCmd(args: string[]) {
         allowPositionals: true,
         options: { 'read-only': { type: 'boolean', default: false } },
       })
-      if (positionals.length !== 2) throw new Error('usage: altivola-db conn add [--read-only] <name> <url>')
+      if (positionals.length !== 2) throw new Error('usage: pichy-db conn add [--read-only] <name> <url>')
       const c = store.save({ name: positionals[0] ?? '', url: positionals[1] ?? '', readOnly: !!values['read-only'] })
       console.info(`saved ${c.kind} connection ${JSON.stringify(c.name)}`)
       return
     }
     case 'rename':
     case 'mv': {
-      if (rest.length !== 2) throw new Error('usage: altivola-db conn rename <name> <new-name>')
+      if (rest.length !== 2) throw new Error('usage: pichy-db conn rename <name> <new-name>')
       const c = store.conn(rest[0] ?? '')
       store.save({ ...c, name: rest[1] ?? '' })
       console.info(`renamed ${JSON.stringify(rest[0])} to ${JSON.stringify(rest[1])}`)
@@ -204,14 +204,14 @@ function connCmd(args: string[]) {
     case 'rm':
     case 'remove':
     case 'delete': {
-      if (rest.length !== 1) throw new Error('usage: altivola-db conn rm <name>')
+      if (rest.length !== 1) throw new Error('usage: pichy-db conn rm <name>')
       const c = store.conn(rest[0] ?? '')
       store.delete(c.id)
       console.info(`deleted ${JSON.stringify(c.name)}`)
       return
     }
     case 'import': {
-      if (rest.length !== 1) throw new Error('usage: altivola-db conn import <connections.json>')
+      if (rest.length !== 1) throw new Error('usage: pichy-db conn import <connections.json>')
       const list = JSON.parse(readFileSync(rest[0] ?? '', 'utf8'))
       if (!Array.isArray(list)) throw new Error('expected a JSON array of connections')
       let added = 0
@@ -228,7 +228,7 @@ function connCmd(args: string[]) {
     }
   }
   throw new Error(
-    'usage: altivola-db conn list | add [--read-only] <name> <url> | rename <name> <new-name> | rm <name> | import <file>',
+    'usage: pichy-db conn list | add [--read-only] <name> <url> | rename <name> <new-name> | rm <name> | import <file>',
   )
 }
 
@@ -257,7 +257,7 @@ async function serveCmd(args: string[]) {
   }
 
   const dbs = new Manager()
-  const token = process.env.ALTIVOLA_DB_TOKEN || randomBytes(16).toString('hex')
+  const token = process.env.PICHY_DB_TOKEN || process.env.ALTIVOLA_DB_TOKEN || randomBytes(16).toString('hex')
   const app = createApp({ store, dbs, jobs: new Jobs(dbs), token, webDir: webDir() })
 
   const listen = (p: number) =>
